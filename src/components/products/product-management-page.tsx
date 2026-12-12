@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { ProductList } from "./product-list";
@@ -31,16 +30,16 @@ export async function ProductManagementPage({
         },
       },
       images: {
-        orderBy: [
-          { isPrimary: "desc" },
-          { sortOrder: "asc" },
-        ],
+        orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }],
         take: 1,
         select: {
           imageUrl: true,
         },
       },
       variants: {
+        where: {
+          isActive: true,
+        },
         select: {
           price: true,
           stockQuantity: true,
@@ -50,13 +49,11 @@ export async function ProductManagementPage({
   });
 
   const formattedProducts = products.map((product) => {
-    const prices = product.variants.map((variant) =>
-      Number(variant.price)
-    );
+    const prices = product.variants.map((variant) => Number(variant.price));
 
     const totalStock = product.variants.reduce(
       (total, variant) => total + variant.stockQuantity,
-      0
+      0,
     );
 
     return {
@@ -64,9 +61,7 @@ export async function ProductManagementPage({
       name: product.name,
       slug: product.slug,
       category: product.category.name,
-      audiences: product.audiences.map(
-        (item) => item.audience.name
-      ),
+      audiences: product.audiences.map((item) => item.audience.name),
       image: product.images[0]?.imageUrl ?? null,
       status: product.status,
       minPrice: prices.length ? Math.min(...prices) : null,
@@ -80,15 +75,15 @@ export async function ProductManagementPage({
   const totalProducts = formattedProducts.length;
 
   const activeProducts = formattedProducts.filter(
-    (product) => product.status === "ACTIVE"
+    (product) => product.status === "ACTIVE",
   ).length;
 
   const draftProducts = formattedProducts.filter(
-    (product) => product.status === "DRAFT"
+    (product) => product.status === "DRAFT",
   ).length;
 
   const inactiveProducts = formattedProducts.filter(
-    (product) => product.status === "INACTIVE"
+    (product) => product.status === "INACTIVE",
   ).length;
 
   return (
@@ -114,42 +109,21 @@ export async function ProductManagementPage({
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard
-          label="Total Produk"
-          value={totalProducts}
-        />
+        <StatCard label="Total Produk" value={totalProducts} />
 
-        <StatCard
-          label="Produk Aktif"
-          value={activeProducts}
-        />
+        <StatCard label="Produk Aktif" value={activeProducts} />
 
-        <StatCard
-          label="Produk Draft"
-          value={draftProducts}
-        />
+        <StatCard label="Produk Draft" value={draftProducts} />
 
-        <StatCard
-          label="Produk Nonaktif"
-          value={inactiveProducts}
-        />
+        <StatCard label="Produk Nonaktif" value={inactiveProducts} />
       </div>
 
-      <ProductList
-        products={formattedProducts}
-        basePath={basePath}
-      />
+      <ProductList products={formattedProducts} basePath={basePath} />
     </div>
   );
 }
 
-function StatCard({
-  label,
-  value,
-}: {
-  label: string;
-  value: number;
-}) {
+function StatCard({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-xl border border-neutral-200 bg-white p-5">
       <p className="text-sm text-neutral-500">{label}</p>

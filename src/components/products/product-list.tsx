@@ -1,9 +1,11 @@
-
 "use client";
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
-import { Search, ImageIcon } from "lucide-react";
+import Link from "next/link";
+import { Search, ImageIcon, Pencil, Eye } from "lucide-react";
+
+import { ProductDeleteButton } from "./product-delete-button";
 
 type Product = {
   id: string;
@@ -72,9 +74,12 @@ function formatPriceRange(
 
 export function ProductList({
   products,
+  basePath,
 }: ProductListProps) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+
+  const isOwner = basePath === "/owner/products";
 
   const filteredProducts = useMemo(() => {
     return products.filter((product) => {
@@ -132,7 +137,7 @@ export function ProductList({
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-262.5 text-left text-sm">
+        <table className="w-full min-w-[1120px] text-left text-sm">
           <thead className="bg-neutral-50 text-xs text-neutral-500">
             <tr>
               <th className="px-5 py-4 font-medium">Produk</th>
@@ -142,6 +147,7 @@ export function ProductList({
               <th className="px-5 py-4 font-medium">Stok</th>
               <th className="px-5 py-4 font-medium">Status</th>
               <th className="px-5 py-4 text-right font-medium">Varian</th>
+              <th className="px-5 py-4 text-center font-medium">Aksi</th>
             </tr>
           </thead>
 
@@ -212,12 +218,42 @@ export function ProductList({
                   <td className="px-5 py-4 text-right tabular-nums text-neutral-600">
                     {product.variantCount}
                   </td>
+
+                  <td className="px-5 py-4">
+                    <div className="flex items-center justify-center gap-2">
+                      <Link
+                        href={`${basePath}/${product.id}`}
+                        aria-label={`Detail ${product.name}`}
+                        title="Detail produk"
+                        className="inline-flex size-9 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 transition hover:border-neutral-900 hover:bg-neutral-900 hover:text-white"
+                      >
+                        <Eye className="size-4" />
+                      </Link>
+
+                      <Link
+                        href={`${basePath}/${product.id}/edit`}
+                        aria-label={`Edit ${product.name}`}
+                        title="Edit produk"
+                        className="inline-flex size-9 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 transition hover:border-neutral-900 hover:bg-neutral-900 hover:text-white"
+                      >
+                        <Pencil className="size-4" />
+                      </Link>
+
+                      {isOwner && (
+                        <ProductDeleteButton
+                          productId={product.id}
+                          productName={product.name}
+                          basePath={basePath}
+                        />
+                      )}
+                    </div>
+                  </td>
                 </tr>
               ))
             ) : (
               <tr>
                 <td
-                  colSpan={7}
+                  colSpan={8}
                   className="px-5 py-14 text-center"
                 >
                   <div className="flex flex-col items-center gap-2">
