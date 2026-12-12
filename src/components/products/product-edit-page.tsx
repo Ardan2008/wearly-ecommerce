@@ -8,11 +8,13 @@ import { ProductEditForm } from "./product-edit-form";
 type ProductEditPageProps = {
   productId: string;
   basePath: string;
+  role: "OWNER" | "ADMIN";
 };
 
 export async function ProductEditPage({
   productId,
   basePath,
+  role,
 }: ProductEditPageProps) {
   if (!/^[1-9]\d*$/.test(productId)) {
     notFound();
@@ -145,6 +147,7 @@ export async function ProductEditPage({
       </div>
 
       <ProductEditForm
+        role={role}
         basePath={basePath}
         product={{
           id: product.id.toString(),

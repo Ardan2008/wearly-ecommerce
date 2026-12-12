@@ -13,10 +13,40 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Plus,
   Trash2,
-  X,
   Save,
   ArrowLeft,
 } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  RadioGroup,
+  RadioGroupItem,
+} from "@/components/ui/radio-group";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 import {
   createProductAction,
@@ -51,10 +81,6 @@ type ReferenceType = "category" | "audience" | "size" | "color";
 
 /* Validation Schema */
 
-/**
- * Mengubah angka menjadi format Rupiah.
- * Contoh: 150000 menjadi 150.000.
- */
 function formatRupiah(value: string | number) {
   const numericValue = String(value).replace(/\D/g, "");
 
@@ -130,7 +156,6 @@ export function ProductCreateForm(props: ProductCreateFormProps) {
   /* Router and Submit State */
 
   const router = useRouter();
-
   const [isPending, startTransition] = useTransition();
 
   const [submitMessage, setSubmitMessage] = useState("");
@@ -188,23 +213,20 @@ export function ProductCreateForm(props: ProductCreateFormProps) {
 
   /* Watch Form Values */
 
+  const selectedCategoryId =
+    useWatch({ control, name: "categoryId" }) ?? "";
+
   const selectedAudiences =
-    useWatch({
-      control,
-      name: "audiences",
-    }) ?? [];
+    useWatch({ control, name: "audiences" }) ?? [];
+
+  const selectedStatus =
+    useWatch({ control, name: "status" }) ?? "DRAFT";
 
   const images =
-    useWatch({
-      control,
-      name: "images",
-    }) ?? [];
+    useWatch({ control, name: "images" }) ?? [];
 
   const variants =
-    useWatch({
-      control,
-      name: "variants",
-    }) ?? [];
+    useWatch({ control, name: "variants" }) ?? [];
 
   /* Open Reference Dialog */
 
@@ -333,11 +355,9 @@ export function ProductCreateForm(props: ProductCreateFormProps) {
   /* Toggle Audience */
 
   function toggleAudience(audienceId: string) {
-    const current = selectedAudiences;
-
-    const updated = current.includes(audienceId)
-      ? current.filter((id) => id !== audienceId)
-      : [...current, audienceId];
+    const updated = selectedAudiences.includes(audienceId)
+      ? selectedAudiences.filter((id) => id !== audienceId)
+      : [...selectedAudiences, audienceId];
 
     setValue("audiences", updated, {
       shouldValidate: true,
@@ -383,245 +403,332 @@ export function ProductCreateForm(props: ProductCreateFormProps) {
     });
   }
 
+  /* Reference Labels */
+
+  const referenceLabels: Record<ReferenceType, string> = {
+    category: "Kategori",
+    audience: "Audiens",
+    size: "Ukuran",
+    color: "Warna",
+  };
+
+  const referencePlaceholders: Record<ReferenceType, string> = {
+    category: "Contoh: T-Shirt",
+    audience: "Contoh: Male",
+    size: "Contoh: M",
+    color: "Contoh: Black",
+  };
+
+  const referenceMaxLengths: Record<ReferenceType, number> = {
+    category: 100,
+    audience: 50,
+    size: 30,
+    color: 50,
+  };
+
   /* Render */
 
   return (
     <>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+
         {/* Informasi Produk */}
 
-        <section className="space-y-5 rounded-xl border border-neutral-200 bg-white p-5 sm:p-6">
-          <div>
-            <h2 className="font-semibold text-neutral-900">
-              Informasi Produk
-            </h2>
-            <p className="mt-1 text-sm text-neutral-500">
-              Masukkan informasi dasar produk.
-            </p>
-          </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Informasi Produk</CardTitle>
+            <CardDescription>
+              Masukkan informasi dasar produk WEARLY.
+            </CardDescription>
+          </CardHeader>
 
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-neutral-700">
-              Nama Produk <span className="text-red-500">*</span>
-            </label>
+          <CardContent className="space-y-5">
 
-            <input
-              {...register("name")}
-              placeholder="Contoh: Oversized T-Shirt"
-              maxLength={150}
-              className="w-full rounded-lg border border-neutral-200 px-3 py-2.5 text-sm outline-none focus:border-neutral-500"
-            />
+            {/* Nama Produk */}
 
-            {errors.name && (
-              <p className="text-xs text-red-600">
-                {errors.name.message}
-              </p>
-            )}
-          </div>
+            <div className="space-y-2">
+              <Label htmlFor="product-name">
+                Nama Produk <span className="text-destructive">*</span>
+              </Label>
 
-          {/* Kategori */}
+              <Input
+                id="product-name"
+                {...register("name")}
+                placeholder="Contoh: Oversized T-Shirt"
+                maxLength={150}
+                aria-invalid={!!errors.name}
+              />
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <label className="text-sm font-medium text-neutral-700">
-                Kategori <span className="text-red-500">*</span>
-              </label>
-
-              <button
-                type="button"
-                onClick={() => openReferenceDialog("category")}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-700 hover:text-black"
-              >
-                <Plus className="size-3.5" />
-                Tambah Kategori
-              </button>
+              {errors.name && (
+                <p className="text-xs text-destructive">
+                  {errors.name.message}
+                </p>
+              )}
             </div>
 
-            <select
-              {...register("categoryId")}
-              className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-neutral-500"
-            >
-              <option value="">Pilih kategori</option>
+            {/* Brand */}
 
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
+            <div className="space-y-2">
+              <Label htmlFor="product-brand">Brand</Label>
 
-            {errors.categoryId && (
-              <p className="text-xs text-red-600">
-                {errors.categoryId.message}
-              </p>
-            )}
-          </div>
+              <Input
+                id="product-brand"
+                {...register("brand")}
+                placeholder="Masukkan brand produk"
+                maxLength={100}
+                aria-invalid={!!errors.brand}
+              />
 
-          {/* Deskripsi */}
-
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-neutral-700">
-              Deskripsi
-            </label>
-
-            <textarea
-              {...register("description")}
-              rows={4}
-              placeholder="Jelaskan detail produk..."
-              className="w-full resize-y rounded-lg border border-neutral-200 px-3 py-2.5 text-sm outline-none focus:border-neutral-500"
-            />
-          </div>
-
-          {/* Target Audiens */}
-
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <label className="text-sm font-medium text-neutral-700">
-                Target Audiens <span className="text-red-500">*</span>
-              </label>
-
-              <button
-                type="button"
-                onClick={() => openReferenceDialog("audience")}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-700 hover:text-black"
-              >
-                <Plus className="size-3.5" />
-                Tambah Audiens
-              </button>
+              {errors.brand && (
+                <p className="text-xs text-destructive">
+                  {errors.brand.message}
+                </p>
+              )}
             </div>
 
-            <div className="flex flex-wrap gap-3">
-              {audiences.map((audience) => (
-                <label
-                  key={audience.id}
-                  className="flex cursor-pointer items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-sm hover:bg-neutral-50"
+            {/* Kategori */}
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <Label>
+                  Kategori <span className="text-destructive">*</span>
+                </Label>
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => openReferenceDialog("category")}
                 >
-                  <input
-                    type="checkbox"
-                    checked={selectedAudiences.includes(audience.id)}
-                    onChange={() => toggleAudience(audience.id)}
-                    className="accent-black"
-                  />
+                  <Plus />
+                  Tambah Kategori
+                </Button>
+              </div>
 
-                  {audience.name}
-                </label>
-              ))}
+              <Select
+                value={selectedCategoryId || null}
+                onValueChange={(value) =>
+                  setValue("categoryId", value ?? "", {
+                    shouldValidate: true,
+                    shouldDirty: true,
+                  })
+                }
+              >
+                <SelectTrigger
+                  className="w-full"
+                  aria-invalid={!!errors.categoryId}
+                >
+                  <SelectValue placeholder="Pilih kategori" />
+                </SelectTrigger>
+
+                <SelectContent>
+                  {categories.map((category) => (
+                    <SelectItem key={category.id} value={category.id}>
+                      {category.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {errors.categoryId && (
+                <p className="text-xs text-destructive">
+                  {errors.categoryId.message}
+                </p>
+              )}
             </div>
 
-            {errors.audiences && (
-              <p className="text-xs text-red-600">
-                {errors.audiences.message}
-              </p>
-            )}
-          </div>
-        </section>
+            {/* Deskripsi */}
+
+            <div className="space-y-2">
+              <Label htmlFor="product-description">Deskripsi</Label>
+
+              <textarea
+                id="product-description"
+                {...register("description")}
+                rows={4}
+                placeholder="Jelaskan detail produk..."
+                className="flex min-h-24 w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              />
+            </div>
+
+            {/* Target Audiens */}
+
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <Label>
+                  Target Audiens <span className="text-destructive">*</span>
+                </Label>
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => openReferenceDialog("audience")}
+                >
+                  <Plus />
+                  Tambah Audiens
+                </Button>
+              </div>
+
+              <div className="flex flex-wrap gap-3">
+                {audiences.map((audience) => (
+                  <Label
+                    key={audience.id}
+                    className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 font-normal transition-colors hover:bg-accent"
+                  >
+                    <Checkbox
+                      checked={selectedAudiences.includes(audience.id)}
+                      onCheckedChange={() => toggleAudience(audience.id)}
+                    />
+                    {audience.name}
+                  </Label>
+                ))}
+              </div>
+
+              {errors.audiences && (
+                <p className="text-xs text-destructive">
+                  {errors.audiences.message}
+                </p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Gambar Produk */}
 
-        <section className="rounded-xl border border-neutral-200 bg-white p-5 sm:p-6">
-          <ProductImageUploader
-            value={images}
-            onChange={handleImagesChange}
-            maxImages={5}
-          />
+        <Card>
+          <CardHeader>
+            <CardTitle>Gambar Produk</CardTitle>
+            <CardDescription>
+              Tambahkan gambar produk dan tentukan gambar utama.
+            </CardDescription>
+          </CardHeader>
 
-          {errors.images && (
-            <p className="mt-3 text-xs text-red-600">
-              {errors.images.message}
-            </p>
-          )}
-        </section>
+          <CardContent>
+            <ProductImageUploader
+              value={images}
+              onChange={handleImagesChange}
+              maxImages={5}
+            />
+
+            {errors.images && (
+              <p className="mt-3 text-xs text-destructive">
+                {errors.images.message}
+              </p>
+            )}
+          </CardContent>
+        </Card>
 
         {/* Varian Produk */}
 
-        <section className="space-y-5 rounded-xl border border-neutral-200 bg-white p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-semibold text-neutral-900">
-                Varian Produk
-              </h2>
+        <Card>
+          <CardHeader>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                <CardTitle>Varian Produk</CardTitle>
+                <CardDescription>
+                  Atur ukuran, warna, SKU, harga, dan stok.
+                </CardDescription>
+              </div>
 
-              <p className="mt-1 text-sm text-neutral-500">
-                Atur ukuran, warna, SKU, harga, dan stok.
-              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  append({
+                    sizeId: "",
+                    colorId: "",
+                    sku: "",
+                    price: "",
+                    stockQuantity: "0",
+                  })
+                }
+              >
+                <Plus />
+                Tambah Varian
+              </Button>
             </div>
+          </CardHeader>
 
-            <button
-              type="button"
-              onClick={() =>
-                append({
-                  sizeId: "",
-                  colorId: "",
-                  sku: "",
-                  price: "",
-                  stockQuantity: "0",
-                })
-              }
-              className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium hover:bg-neutral-50"
-            >
-              <Plus className="size-4" />
-              Tambah Varian
-            </button>
-          </div>
-
-          <div className="space-y-4">
+          <CardContent className="space-y-4">
             {variantFields.map((field, index) => (
               <div
                 key={field.id}
-                className="space-y-4 rounded-lg border border-neutral-200 p-4"
+                className="space-y-4 rounded-lg border p-4"
               >
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-medium text-neutral-800">
+                  <h3 className="text-sm font-semibold">
                     Varian {index + 1}
                   </h3>
 
                   {variantFields.length > 1 && (
-                    <button
+                    <Button
                       type="button"
-                      onClick={() => remove(index)}
+                      variant="ghost"
+                      size="icon"
                       title="Hapus varian"
                       aria-label={`Hapus varian ${index + 1}`}
-                      className="rounded-md p-2 text-red-500 hover:bg-red-50"
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => remove(index)}
                     >
-                      <Trash2 className="size-4" />
-                    </button>
+                      <Trash2 />
+                    </Button>
                   )}
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
+
                   {/* Ukuran */}
 
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <label className="text-sm text-neutral-600">
-                        Ukuran *
-                      </label>
+                      <Label>
+                        Ukuran <span className="text-destructive">*</span>
+                      </Label>
 
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="xs"
                         onClick={() => openReferenceDialog("size")}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-neutral-700 hover:text-black"
                       >
-                        <Plus className="size-3.5" />
+                        <Plus />
                         Tambah
-                      </button>
+                      </Button>
                     </div>
 
-                    <select
-                      {...register(`variants.${index}.sizeId`)}
-                      className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-sm"
+                    <Select
+                      value={variants[index]?.sizeId || null}
+                      onValueChange={(value) =>
+                        setValue(
+                          `variants.${index}.sizeId`,
+                          value ?? "",
+                          {
+                            shouldValidate: true,
+                            shouldDirty: true,
+                          }
+                        )
+                      }
                     >
-                      <option value="">Pilih ukuran</option>
+                      <SelectTrigger
+                        className="w-full"
+                        aria-invalid={!!errors.variants?.[index]?.sizeId}
+                      >
+                        <SelectValue placeholder="Pilih ukuran" />
+                      </SelectTrigger>
 
-                      {sizes.map((size) => (
-                        <option key={size.id} value={size.id}>
-                          {size.name}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectContent>
+                        {sizes.map((size) => (
+                          <SelectItem key={size.id} value={size.id}>
+                            {size.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
 
                     {errors.variants?.[index]?.sizeId && (
-                      <p className="text-xs text-red-600">
+                      <p className="text-xs text-destructive">
                         {errors.variants[index].sizeId.message}
                       </p>
                     )}
@@ -631,35 +738,60 @@ export function ProductCreateForm(props: ProductCreateFormProps) {
 
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <label className="text-sm text-neutral-600">
-                        Warna *
-                      </label>
+                      <Label>
+                        Warna <span className="text-destructive">*</span>
+                      </Label>
 
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="xs"
                         onClick={() => openReferenceDialog("color")}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-neutral-700 hover:text-black"
                       >
-                        <Plus className="size-3.5" />
+                        <Plus />
                         Tambah
-                      </button>
+                      </Button>
                     </div>
 
-                    <select
-                      {...register(`variants.${index}.colorId`)}
-                      className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-sm"
+                    <Select
+                      value={variants[index]?.colorId || null}
+                      onValueChange={(value) =>
+                        setValue(
+                          `variants.${index}.colorId`,
+                          value ?? "",
+                          {
+                            shouldValidate: true,
+                            shouldDirty: true,
+                          }
+                        )
+                      }
                     >
-                      <option value="">Pilih warna</option>
+                      <SelectTrigger
+                        className="w-full"
+                        aria-invalid={!!errors.variants?.[index]?.colorId}
+                      >
+                        <SelectValue placeholder="Pilih warna" />
+                      </SelectTrigger>
 
-                      {colors.map((color) => (
-                        <option key={color.id} value={color.id}>
-                          {color.name}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectContent>
+                        {colors.map((color) => (
+                          <SelectItem key={color.id} value={color.id}>
+                            <span className="flex items-center gap-2">
+                              {color.hexCode && (
+                                <span
+                                  className="size-3 rounded-full border"
+                                  style={{ backgroundColor: color.hexCode }}
+                                />
+                              )}
+                              {color.name}
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
 
                     {errors.variants?.[index]?.colorId && (
-                      <p className="text-xs text-red-600">
+                      <p className="text-xs text-destructive">
                         {errors.variants[index].colorId.message}
                       </p>
                     )}
@@ -668,19 +800,20 @@ export function ProductCreateForm(props: ProductCreateFormProps) {
                   {/* SKU */}
 
                   <div className="space-y-2">
-                    <label className="text-sm text-neutral-600">
-                      SKU *
-                    </label>
+                    <Label htmlFor={`variant-sku-${index}`}>
+                      SKU <span className="text-destructive">*</span>
+                    </Label>
 
-                    <input
+                    <Input
+                      id={`variant-sku-${index}`}
                       {...register(`variants.${index}.sku`)}
                       placeholder="Contoh: WRY-TSH-BLK-M"
                       maxLength={100}
-                      className="w-full rounded-lg border border-neutral-200 px-3 py-2.5 text-sm"
+                      aria-invalid={!!errors.variants?.[index]?.sku}
                     />
 
                     {errors.variants?.[index]?.sku && (
-                      <p className="text-xs text-red-600">
+                      <p className="text-xs text-destructive">
                         {errors.variants[index].sku.message}
                       </p>
                     )}
@@ -689,25 +822,23 @@ export function ProductCreateForm(props: ProductCreateFormProps) {
                   {/* Harga */}
 
                   <div className="space-y-2">
-                    <label className="text-sm text-neutral-600">
-                      Harga (Rp) *
-                    </label>
+                    <Label htmlFor={`variant-price-${index}`}>
+                      Harga <span className="text-destructive">*</span>
+                    </Label>
 
-                    <div className="flex overflow-hidden rounded-lg border border-neutral-200 focus-within:border-neutral-500">
-                      <span className="flex items-center border-r border-neutral-200 bg-neutral-50 px-3 text-sm text-neutral-500">
+                    <div className="flex overflow-hidden rounded-lg border border-input focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
+                      <span className="flex items-center border-r bg-muted px-3 text-sm text-muted-foreground">
                         Rp
                       </span>
 
-                      <input
+                      <Input
+                        id={`variant-price-${index}`}
                         {...register(`variants.${index}.price`)}
                         type="text"
                         inputMode="numeric"
                         value={formatRupiah(variants[index]?.price ?? "")}
                         onChange={(event) => {
-                          const value = event.target.value.replace(
-                            /\D/g,
-                            ""
-                          );
+                          const value = event.target.value.replace(/\D/g, "");
 
                           setValue(`variants.${index}.price`, value, {
                             shouldValidate: true,
@@ -715,12 +846,13 @@ export function ProductCreateForm(props: ProductCreateFormProps) {
                           });
                         }}
                         placeholder="150.000"
-                        className="w-full min-w-0 px-3 py-2.5 text-sm outline-none"
+                        aria-invalid={!!errors.variants?.[index]?.price}
+                        className="rounded-none border-0 shadow-none focus-visible:ring-0"
                       />
                     </div>
 
                     {errors.variants?.[index]?.price && (
-                      <p className="text-xs text-red-600">
+                      <p className="text-xs text-destructive">
                         {errors.variants[index].price.message}
                       </p>
                     )}
@@ -729,21 +861,24 @@ export function ProductCreateForm(props: ProductCreateFormProps) {
                   {/* Stok */}
 
                   <div className="space-y-2">
-                    <label className="text-sm text-neutral-600">
-                      Stok *
-                    </label>
+                    <Label htmlFor={`variant-stock-${index}`}>
+                      Stok <span className="text-destructive">*</span>
+                    </Label>
 
-                    <input
+                    <Input
+                      id={`variant-stock-${index}`}
                       {...register(`variants.${index}.stockQuantity`)}
                       type="number"
                       min="0"
                       step="1"
                       placeholder="0"
-                      className="w-full rounded-lg border border-neutral-200 px-3 py-2.5 text-sm"
+                      aria-invalid={
+                        !!errors.variants?.[index]?.stockQuantity
+                      }
                     />
 
                     {errors.variants?.[index]?.stockQuantity && (
-                      <p className="text-xs text-red-600">
+                      <p className="text-xs text-destructive">
                         {errors.variants[index].stockQuantity.message}
                       </p>
                     )}
@@ -751,213 +886,163 @@ export function ProductCreateForm(props: ProductCreateFormProps) {
                 </div>
               </div>
             ))}
-          </div>
 
-          {errors.variants?.root && (
-            <p className="text-xs text-red-600">
-              {errors.variants.root.message}
-            </p>
-          )}
-        </section>
+            {errors.variants?.root && (
+              <p className="text-xs text-destructive">
+                {errors.variants.root.message}
+              </p>
+            )}
+          </CardContent>
+        </Card>
 
         {/* Status Produk */}
 
-        <section className="space-y-4 rounded-xl border border-neutral-200 bg-white p-5 sm:p-6">
-          <div>
-            <h2 className="font-semibold text-neutral-900">
-              Status Produk
-            </h2>
-
-            <p className="mt-1 text-sm text-neutral-500">
+        <Card>
+          <CardHeader>
+            <CardTitle>Status Produk</CardTitle>
+            <CardDescription>
               Tentukan status awal produk.
-            </p>
-          </div>
+            </CardDescription>
+          </CardHeader>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-neutral-200 p-4">
-              <input
-                {...register("status")}
-                type="radio"
-                value="DRAFT"
-                className="mt-1 accent-black"
-              />
+          <CardContent>
+            <RadioGroup
+              value={selectedStatus}
+              onValueChange={(value) =>
+                setValue("status", value as "DRAFT" | "ACTIVE", {
+                  shouldValidate: true,
+                  shouldDirty: true,
+                })
+              }
+              className="grid gap-3 sm:grid-cols-2"
+            >
+              <Label
+                htmlFor="status-draft"
+                className="flex cursor-pointer items-start gap-3 rounded-lg border p-4 font-normal transition-colors hover:bg-accent"
+              >
+                <RadioGroupItem
+                  value="DRAFT"
+                  id="status-draft"
+                  className="mt-0.5"
+                />
 
-              <div>
-                <p className="text-sm font-medium">Draft</p>
-                <p className="mt-1 text-xs text-neutral-500">
-                  Produk belum ditampilkan kepada pelanggan.
-                </p>
-              </div>
-            </label>
+                <div>
+                  <p className="text-sm font-medium">Draft</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Produk belum ditampilkan kepada pelanggan.
+                  </p>
+                </div>
+              </Label>
 
-            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-neutral-200 p-4">
-              <input
-                {...register("status")}
-                type="radio"
-                value="ACTIVE"
-                className="mt-1 accent-black"
-              />
+              <Label
+                htmlFor="status-active"
+                className="flex cursor-pointer items-start gap-3 rounded-lg border p-4 font-normal transition-colors hover:bg-accent"
+              >
+                <RadioGroupItem
+                  value="ACTIVE"
+                  id="status-active"
+                  className="mt-0.5"
+                />
 
-              <div>
-                <p className="text-sm font-medium">Active</p>
-                <p className="mt-1 text-xs text-neutral-500">
-                  Produk siap ditampilkan di katalog.
-                </p>
-              </div>
-            </label>
-          </div>
-        </section>
+                <div>
+                  <p className="text-sm font-medium">Active</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Produk siap ditampilkan di katalog.
+                  </p>
+                </div>
+              </Label>
+            </RadioGroup>
+          </CardContent>
+        </Card>
 
         {/* Form Actions */}
 
         <div className="flex flex-wrap items-center justify-end gap-3">
-          <a
-            href={basePath}
-            className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 px-5 py-2.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.push(basePath)}
           >
-            <ArrowLeft className="size-4" />
+            <ArrowLeft />
             Batal
-          </a>
+          </Button>
 
-          <button
-            type="submit"
-            disabled={isPending}
-            className="inline-flex items-center gap-2 rounded-lg bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Save className="size-4" />
+          <Button type="submit" disabled={isPending}>
+            <Save />
             {isPending ? "Menyimpan..." : "Simpan Produk"}
-          </button>
+          </Button>
         </div>
 
-        {/* Pesan Hasil Submit */}
+        {/* Submit Message */}
 
         {submitMessage && (
-          <p
+          <div
             role="status"
             className={`rounded-lg border p-3 text-sm ${
               submitError
-                ? "border-red-200 bg-red-50 text-red-700"
+                ? "border-destructive/30 bg-destructive/10 text-destructive"
                 : "border-green-200 bg-green-50 text-green-800"
             }`}
           >
             {submitMessage}
-          </p>
+          </div>
         )}
       </form>
 
       {/* Dialog Tambah Master Data */}
 
-      {referenceType && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          onMouseDown={(event) => {
-            if (
-              event.target === event.currentTarget &&
-              !isCreatingReference
-            ) {
-              setReferenceType(null);
-            }
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="reference-dialog-title"
-            className="w-full max-w-md rounded-xl border border-neutral-200 bg-white p-6 shadow-xl"
-          >
-            <div className="mb-5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h2
-                    id="reference-dialog-title"
-                    className="text-lg font-semibold text-neutral-900"
-                  >
-                    Tambah{" "}
-                    {
-                      {
-                        category: "Kategori",
-                        audience: "Audiens",
-                        size: "Ukuran",
-                        color: "Warna",
-                      }[referenceType]
-                    }
-                  </h2>
+      <Dialog
+        open={referenceType !== null}
+        onOpenChange={(open) => {
+          if (!open && !isCreatingReference) {
+            setReferenceType(null);
+          }
+        }}
+      >
+        <DialogContent showCloseButton={false} className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              Tambah {referenceType ? referenceLabels[referenceType] : ""}
+            </DialogTitle>
 
-                  <p className="mt-1 text-sm text-neutral-500">
-                    Masukkan data baru untuk pilihan produk WEARLY.
-                  </p>
-                </div>
+            <DialogDescription>
+              Masukkan data baru untuk pilihan produk WEARLY.
+            </DialogDescription>
+          </DialogHeader>
 
-                <button
-                  type="button"
-                  disabled={isCreatingReference}
-                  onClick={() => setReferenceType(null)}
-                  className="rounded-lg p-2 text-neutral-500 transition hover:bg-neutral-100 disabled:opacity-50"
-                  aria-label="Tutup dialog"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
-            </div>
-
+          {referenceType && (
             <div className="space-y-4">
-              <div className="space-y-2">
-                <label
-                  htmlFor="reference-name"
-                  className="text-sm font-medium text-neutral-700"
-                >
-                  Nama{" "}
-                  {
-                    {
-                      category: "Kategori",
-                      audience: "Audiens",
-                      size: "Ukuran",
-                      color: "Warna",
-                    }[referenceType]
-                  }
-                </label>
 
-                <input
+              {/* Nama Master Data */}
+
+              <div className="space-y-2">
+                <Label htmlFor="reference-name">
+                  Nama {referenceLabels[referenceType]}
+                </Label>
+
+                <Input
                   id="reference-name"
                   autoFocus
                   value={referenceName}
                   onChange={(event) =>
                     setReferenceName(event.target.value)
                   }
-                  placeholder={
-                    referenceType === "category"
-                      ? "Contoh: T-Shirt"
-                      : referenceType === "audience"
-                        ? "Contoh: Male"
-                        : referenceType === "size"
-                          ? "Contoh: M"
-                          : "Contoh: Black"
-                  }
-                  maxLength={
-                    referenceType === "category"
-                      ? 100
-                      : referenceType === "audience"
-                        ? 50
-                        : referenceType === "size"
-                          ? 30
-                          : 50
-                  }
+                  placeholder={referencePlaceholders[referenceType]}
+                  maxLength={referenceMaxLengths[referenceType]}
                   disabled={isCreatingReference}
-                  className="w-full rounded-lg border border-neutral-200 px-3 py-2.5 text-sm outline-none focus:border-neutral-500 disabled:bg-neutral-50"
                 />
               </div>
 
+              {/* Kode Warna */}
+
               {referenceType === "color" && (
                 <div className="space-y-2">
-                  <label
-                    htmlFor="reference-hex"
-                    className="text-sm font-medium text-neutral-700"
-                  >
+                  <Label htmlFor="reference-hex">
                     Kode Warna (HEX)
-                  </label>
+                  </Label>
 
                   <div className="flex gap-3">
-                    <input
+                    <Input
                       type="color"
                       value={
                         /^#[0-9A-Fa-f]{6}$/.test(referenceHexCode)
@@ -968,10 +1053,10 @@ export function ProductCreateForm(props: ProductCreateFormProps) {
                         setReferenceHexCode(event.target.value)
                       }
                       disabled={isCreatingReference}
-                      className="h-10 w-14 cursor-pointer rounded border border-neutral-200 disabled:cursor-not-allowed"
+                      className="h-10 w-14 cursor-pointer p-1"
                     />
 
-                    <input
+                    <Input
                       id="reference-hex"
                       value={referenceHexCode}
                       onChange={(event) =>
@@ -979,60 +1064,55 @@ export function ProductCreateForm(props: ProductCreateFormProps) {
                       }
                       maxLength={7}
                       disabled={isCreatingReference}
-                      className="flex-1 rounded-lg border border-neutral-200 px-3 py-2 text-sm uppercase outline-none focus:border-neutral-500 disabled:bg-neutral-50"
+                      className="uppercase"
                     />
                   </div>
 
                   {referenceHexCode &&
                     !/^#[0-9A-Fa-f]{6}$/.test(referenceHexCode) && (
-                      <p className="text-xs text-red-600">
+                      <p className="text-xs text-destructive">
                         Format HEX harus seperti #000000.
                       </p>
                     )}
                 </div>
               )}
 
+              {/* Error */}
+
               {referenceError && (
-                <p role="alert" className="text-sm text-red-600">
+                <p role="alert" className="text-sm text-destructive">
                   {referenceError}
                 </p>
               )}
             </div>
+          )}
 
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                type="button"
-                disabled={isCreatingReference}
-                onClick={() => setReferenceType(null)}
-                className="rounded-lg border border-neutral-200 px-4 py-2 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50"
-              >
-                Batal
-              </button>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isCreatingReference}
+              onClick={() => setReferenceType(null)}
+            >
+              Batal
+            </Button>
 
-              <button
-                type="button"
-                disabled={
-                  isCreatingReference ||
-                  !referenceName.trim() ||
-                  (referenceType === "color" &&
-                    !/^#[0-9A-Fa-f]{6}$/.test(referenceHexCode))
-                }
-                onClick={handleCreateReference}
-                className="inline-flex items-center gap-2 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {isCreatingReference ? (
-                  "Menyimpan..."
-                ) : (
-                  <>
-                    <Save className="size-4" />
-                    Simpan
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            <Button
+              type="button"
+              disabled={
+                isCreatingReference ||
+                !referenceName.trim() ||
+                (referenceType === "color" &&
+                  !/^#[0-9A-Fa-f]{6}$/.test(referenceHexCode))
+              }
+              onClick={handleCreateReference}
+            >
+              <Save />
+              {isCreatingReference ? "Menyimpan..." : "Simpan"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

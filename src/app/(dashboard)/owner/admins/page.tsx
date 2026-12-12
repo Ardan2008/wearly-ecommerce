@@ -1,7 +1,26 @@
 import Link from "next/link";
-import { Plus, Users } from "lucide-react";
+import { Eye, Plus, Users } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
+import AdminResetPasswordButton from "./admin-reset-password-button";
+
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 export default async function AdminManagementPage() {
   const admins = await prisma.user.findMany({
@@ -23,139 +42,179 @@ export default async function AdminManagementPage() {
     },
   });
 
+  const activeAdmins = admins.filter(
+    (admin) => admin.status === "ACTIVE",
+  ).length;
+
   return (
     <div className="space-y-6">
+      {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight">
             Manajemen Admin
           </h1>
-
-          <p className="mt-1 text-sm text-neutral-500">
+          <p className="text-sm text-muted-foreground">
             Kelola akun Admin yang memiliki akses ke dashboard WEARLY.
           </p>
         </div>
 
-        <Link
-          href="/owner/admins/new"
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white hover:bg-neutral-800"
-        >
-          <Plus size={17} />
+        <Button render={<Link href="/owner/admins/new" />}>
+          <Plus className="size-4" />
           Tambah Admin
-        </Link>
+        </Button>
       </div>
 
+      {/* Summary */}
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-neutral-200 bg-white p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-neutral-500">Total Admin</p>
-            <Users size={18} className="text-neutral-400" />
-          </div>
+        <Card>
+          <CardContent className="flex items-center justify-between p-5">
+            <div className="space-y-1">
+              <p className="text-sm text-muted-foreground">Total Admin</p>
+              <p className="text-3xl font-semibold tracking-tight tabular-nums">
+                {admins.length}
+              </p>
+            </div>
 
-          <p className="mt-3 text-3xl font-semibold">
-            {admins.length}
-          </p>
-        </div>
+            <div className="flex size-11 items-center justify-center rounded-lg bg-muted">
+              <Users className="size-5 text-muted-foreground" />
+            </div>
+          </CardContent>
+        </Card>
 
-        <div className="rounded-xl border border-neutral-200 bg-white p-5">
-          <p className="text-sm text-neutral-500">Admin Aktif</p>
+        <Card>
+          <CardContent className="flex items-center justify-between p-5">
+            <div className="space-y-1">
+              <p className="text-sm text-muted-foreground">Admin Aktif</p>
+              <p className="text-3xl font-semibold tracking-tight tabular-nums">
+                {activeAdmins}
+              </p>
+            </div>
 
-          <p className="mt-3 text-3xl font-semibold">
-            {admins.filter((admin) => admin.status === "ACTIVE").length}
-          </p>
-        </div>
+            <div className="flex size-11 items-center justify-center rounded-lg bg-muted">
+              <Users className="size-5 text-muted-foreground" />
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
-        <div className="border-b border-neutral-200 px-5 py-4">
-          <h2 className="font-semibold">Daftar Admin</h2>
-          <p className="mt-1 text-sm text-neutral-500">
-            Seluruh akun dengan role Admin.
-          </p>
-        </div>
+      {/* Admin List */}
+      <Card className="gap-0 py-0">
+        <CardHeader className="border-b px-5 py-4">
+          <CardTitle>Daftar Admin</CardTitle>
+          <CardDescription>
+            Seluruh akun yang memiliki role Admin.
+          </CardDescription>
+        </CardHeader>
 
         {admins.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-5 py-16 text-center">
-            <div className="mb-4 rounded-full bg-neutral-100 p-4">
-              <Users size={24} className="text-neutral-500" />
+          <CardContent className="flex flex-col items-center justify-center px-5 py-16 text-center">
+            <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-muted">
+              <Users className="size-6 text-muted-foreground" />
             </div>
 
             <h3 className="font-medium">Belum ada Admin</h3>
 
-            <p className="mt-1 max-w-sm text-sm text-neutral-500">
-              Tambahkan akun Admin pertama untuk mulai mengelola operasional WEARLY.
+            <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+              Tambahkan akun Admin pertama untuk mulai mengelola operasional
+              WEARLY.
             </p>
 
-            <Link
-              href="/owner/admins/new"
-              className="mt-5 rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white hover:bg-neutral-800"
+            <Button
+              className="mt-5"
+              render={<Link href="/owner/admins/new" />}
             >
+              <Plus className="size-4" />
               Tambah Admin
-            </Link>
-          </div>
+            </Button>
+          </CardContent>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-neutral-50 text-neutral-500">
-                <tr>
-                  <th className="px-5 py-3 font-medium">Admin</th>
-                  <th className="px-5 py-3 font-medium">Nomor Telepon</th>
-                  <th className="px-5 py-3 font-medium">Status</th>
-                  <th className="px-5 py-3 font-medium">Tanggal Dibuat</th>
-                </tr>
-              </thead>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="px-5">Admin</TableHead>
+                  <TableHead>Nomor Telepon</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Tanggal Dibuat</TableHead>
+                  <TableHead className="px-5 text-center">
+                    Aksi
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
 
-              <tbody className="divide-y divide-neutral-100">
+              <TableBody>
                 {admins.map((admin) => (
-                  <tr key={admin.id.toString()} className="hover:bg-neutral-50">
-                    <td className="px-5 py-4">
-                      <Link
-                        href={`/owner/admins/${admin.id}`}
-                        className="font-medium text-neutral-900 hover:underline"
-                      >
-                        {admin.name}
-                      </Link>
-                      <p className="mt-1 text-neutral-500">
-                        {admin.email}
-                      </p>
-                    </td>
+                  <TableRow key={admin.id.toString()}>
+                    <TableCell className="px-5">
+                      <div className="space-y-1">
+                        <p className="font-medium text-foreground">
+                          {admin.name}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {admin.email}
+                        </p>
+                      </div>
+                    </TableCell>
 
-                    <td className="px-5 py-4 text-neutral-600">
+                    <TableCell>
                       {admin.phone || "—"}
-                    </td>
+                    </TableCell>
 
-                    <td className="px-5 py-4">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+                    <TableCell>
+                      <Badge
+                        variant={
                           admin.status === "ACTIVE"
-                            ? "bg-green-50 text-green-700"
+                            ? "default"
                             : admin.status === "INACTIVE"
-                              ? "bg-neutral-100 text-neutral-600"
-                              : "bg-red-50 text-red-700"
-                        }`}
+                              ? "secondary"
+                              : "destructive"
+                        }
                       >
                         {admin.status === "ACTIVE"
                           ? "Aktif"
                           : admin.status === "INACTIVE"
                             ? "Nonaktif"
                             : "Ditangguhkan"}
-                      </span>
-                    </td>
+                      </Badge>
+                    </TableCell>
 
-                    <td className="px-5 py-4 text-neutral-600">
+                    <TableCell className="whitespace-nowrap text-muted-foreground">
                       {admin.createdAt.toLocaleDateString("id-ID", {
                         day: "2-digit",
                         month: "short",
                         year: "numeric",
                       })}
-                    </td>
-                  </tr>
+                    </TableCell>
+
+                    <TableCell className="px-5">
+                      <div className="flex items-center justify-center gap-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          nativeButton={false}
+                          render={
+                            <Link href={`/owner/admins/${admin.id}`} />
+                          }
+                          title="Lihat Detail"
+                          aria-label={`Lihat detail Admin ${admin.name}`}
+                        >
+                          <Eye className="size-4" />
+                        </Button>
+
+                        <AdminResetPasswordButton
+                          adminId={admin.id.toString()}
+                          adminName={admin.name}
+                        />
+                      </div>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

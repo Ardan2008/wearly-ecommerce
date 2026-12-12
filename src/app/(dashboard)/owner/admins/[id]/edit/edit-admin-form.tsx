@@ -8,6 +8,14 @@ import {
   type UpdateAdminState,
 } from "../../actions";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Card,
+  CardContent,
+} from "@/components/ui/card";
+
 type EditAdminFormProps = {
   admin: {
     id: string;
@@ -29,84 +37,99 @@ export function EditAdminForm({ admin }: EditAdminFormProps) {
   );
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form action={formAction} className="space-y-6">
       <input type="hidden" name="id" value={admin.id} />
 
-      <div>
-        <label htmlFor="name" className="mb-2 block text-sm font-medium">
-          Nama Lengkap
-        </label>
-        <input
-          id="name"
-          name="name"
-          type="text"
-          defaultValue={admin.name}
-          required
-          className="w-full rounded-lg border border-neutral-300 px-4 py-3 text-sm outline-none focus:border-black"
-        />
-        {state.fieldErrors?.name?.map((error) => (
-          <p key={error} className="mt-1 text-sm text-red-600">
-            {error}
-          </p>
-        ))}
-      </div>
+      <Card>
+        <CardContent className="space-y-5 p-5">
+          <div className="space-y-2">
+            <Label htmlFor="name">Nama Lengkap</Label>
+            <Input
+              id="name"
+              name="name"
+              type="text"
+              defaultValue={admin.name}
+              required
+              maxLength={100}
+              placeholder="Masukkan nama Admin"
+              aria-invalid={!!state.fieldErrors?.name?.length}
+            />
 
-      <div>
-        <label htmlFor="email" className="mb-2 block text-sm font-medium">
-          Email
-        </label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          defaultValue={admin.email}
-          required
-          className="w-full rounded-lg border border-neutral-300 px-4 py-3 text-sm outline-none focus:border-black"
-        />
-        {state.fieldErrors?.email?.map((error) => (
-          <p key={error} className="mt-1 text-sm text-red-600">
-            {error}
-          </p>
-        ))}
-      </div>
+            {state.fieldErrors?.name?.map((error, index) => (
+              <p key={`${error}-${index}`} className="text-sm text-destructive">
+                {error}
+              </p>
+            ))}
+          </div>
 
-      <div>
-        <label htmlFor="phone" className="mb-2 block text-sm font-medium">
-          Nomor Telepon
-        </label>
-        <input
-          id="phone"
-          name="phone"
-          type="tel"
-          defaultValue={admin.phone ?? ""}
-          className="w-full rounded-lg border border-neutral-300 px-4 py-3 text-sm outline-none focus:border-black"
-        />
-        {state.fieldErrors?.phone?.map((error) => (
-          <p key={error} className="mt-1 text-sm text-red-600">
-            {error}
-          </p>
-        ))}
-      </div>
+          <div className="space-y-2">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              defaultValue={admin.email}
+              required
+              maxLength={150}
+              placeholder="admin@wearly.com"
+              aria-invalid={!!state.fieldErrors?.email?.length}
+            />
+
+            {state.fieldErrors?.email?.map((error, index) => (
+              <p key={`${error}-${index}`} className="text-sm text-destructive">
+                {error}
+              </p>
+            ))}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="phone">
+              Nomor Telepon
+              <span className="ml-1 font-normal text-muted-foreground">
+                (Opsional)
+              </span>
+            </Label>
+            <Input
+              id="phone"
+              name="phone"
+              type="tel"
+              defaultValue={admin.phone ?? ""}
+              maxLength={20}
+              placeholder="08xxxxxxxxxx"
+              aria-invalid={!!state.fieldErrors?.phone?.length}
+            />
+
+            {state.fieldErrors?.phone?.map((error, index) => (
+              <p key={`${error}-${index}`} className="text-sm text-destructive">
+                {error}
+              </p>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
 
       {state.message && (
-        <p className="text-sm text-red-600">{state.message}</p>
+        <div
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+        >
+          {state.message}
+        </div>
       )}
 
-      <div className="flex flex-wrap gap-3 pt-2">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-lg bg-black px-5 py-3 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {pending ? "Menyimpan..." : "Simpan Perubahan"}
-        </button>
-
-        <Link
-          href={`/owner/admins/${admin.id}`}
-          className="rounded-lg border border-neutral-300 px-5 py-3 text-sm font-medium hover:bg-neutral-100"
+      <div className="flex flex-col-reverse gap-3 border-t pt-5 sm:flex-row sm:justify-end">
+        <Button
+          type="button"
+          variant="outline"
+          nativeButton={false}
+          render={<Link href={`/owner/admins/${admin.id}`} />}
         >
           Batal
-        </Link>
+        </Button>
+
+        <Button type="submit" disabled={pending}>
+          {pending ? "Menyimpan..." : "Simpan Perubahan"}
+        </Button>
       </div>
     </form>
   );

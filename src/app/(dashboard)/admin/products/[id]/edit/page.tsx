@@ -16,6 +16,7 @@ export default async function AdminProductEditPage({
     <ProductEditPage
       productId={id}
       basePath="/admin/products"
+      role="ADMIN"
     />
   );
 }

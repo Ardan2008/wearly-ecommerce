@@ -1,6 +1,15 @@
-
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
 import { CategoryCreateForm } from "./category-create-form";
 
 type CategoryCreatePageProps = {
@@ -12,37 +21,38 @@ export function CategoryCreatePage({
 }: CategoryCreatePageProps) {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
-      <Link
-        href={basePath}
-        className="inline-flex items-center gap-2 text-sm font-medium text-neutral-600 transition hover:text-neutral-900"
-      >
-        <ChevronLeft className="size-4" />
-        Kembali ke daftar Kategori
-      </Link>
-
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">
+        <Button
+          render={<Link href={basePath} />}
+          variant="ghost"
+          size="sm"
+          className="-ml-2 mb-4 text-muted-foreground"
+        >
+          <ChevronLeft className="size-4" />
+          Kembali ke daftar Kategori
+        </Button>
+
+        <h1 className="text-2xl font-semibold tracking-tight">
           Tambah Kategori
         </h1>
 
-        <p className="mt-1 text-sm text-neutral-500">
+        <p className="mt-1 text-sm text-muted-foreground">
           Tambahkan kategori baru untuk mengelompokkan produk WEARLY.
         </p>
       </div>
 
-      <div className="rounded-xl border border-neutral-200 bg-white p-6">
-        <div className="mb-6">
-          <h2 className="text-base font-semibold text-neutral-900">
-            Informasi Kategori
-          </h2>
-
-          <p className="mt-1 text-sm text-neutral-500">
+      <Card>
+        <CardHeader>
+          <CardTitle>Informasi Kategori</CardTitle>
+          <CardDescription>
             Masukkan nama kategori yang ingin ditambahkan.
-          </p>
-        </div>
+          </CardDescription>
+        </CardHeader>
 
-        <CategoryCreateForm />
-      </div>
+        <CardContent>
+          <CategoryCreateForm />
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -11,21 +11,26 @@ const productSchema = z.object({
   categoryId: z.string().regex(/^[1-9]\d*$/),
   description: z.string().trim(),
   audiences: z.array(z.string().regex(/^[1-9]\d*$/)).min(1),
-  images: z.array(
-    z.object({
-      imageUrl: z.string().url(),
-      isPrimary: z.boolean(),
-    })
-  ).min(1).max(5),
-  variants: z.array(
-    z.object({
-      sizeId: z.string().regex(/^[1-9]\d*$/),
-      colorId: z.string().regex(/^[1-9]\d*$/),
-      sku: z.string().trim().min(1).max(100),
-      price: z.string().regex(/^\d+(\.\d{1,2})?$/),
-      stockQuantity: z.string().regex(/^\d+$/),
-    })
-  ).min(1),
+  images: z
+    .array(
+      z.object({
+        imageUrl: z.string().url(),
+        isPrimary: z.boolean(),
+      }),
+    )
+    .min(1)
+    .max(5),
+  variants: z
+    .array(
+      z.object({
+        sizeId: z.string().regex(/^[1-9]\d*$/),
+        colorId: z.string().regex(/^[1-9]\d*$/),
+        sku: z.string().trim().min(1).max(100),
+        price: z.string().regex(/^\d+(\.\d{1,2})?$/),
+        stockQuantity: z.string().regex(/^\d+$/),
+      }),
+    )
+    .min(1),
   status: z.enum(["DRAFT", "ACTIVE"]),
 });
 
@@ -83,7 +88,7 @@ export async function createProductAction(input: unknown) {
   }
 
   const normalizedSkus = data.variants.map((variant) =>
-    variant.sku.trim().toUpperCase()
+    variant.sku.trim().toUpperCase(),
   );
 
   if (new Set(normalizedSkus).size !== normalizedSkus.length) {
@@ -94,7 +99,7 @@ export async function createProductAction(input: unknown) {
   }
 
   const combinations = data.variants.map(
-    (variant) => `${variant.sizeId}-${variant.colorId}`
+    (variant) => `${variant.sizeId}-${variant.colorId}`,
   );
 
   if (new Set(combinations).size !== combinations.length) {
@@ -125,8 +130,12 @@ export async function createProductAction(input: unknown) {
   try {
     const categoryId = BigInt(data.categoryId);
     const audienceIds = [...new Set(data.audiences)].map(BigInt);
-    const sizeIds = [...new Set(data.variants.map((v) => v.sizeId))].map(BigInt);
-    const colorIds = [...new Set(data.variants.map((v) => v.colorId))].map(BigInt);
+    const sizeIds = [...new Set(data.variants.map((v) => v.sizeId))].map(
+      BigInt,
+    );
+    const colorIds = [...new Set(data.variants.map((v) => v.colorId))].map(
+      BigInt,
+    );
 
     const [category, audiences, sizes, colors] = await Promise.all([
       prisma.category.findFirst({
@@ -258,34 +267,41 @@ export async function createProductAction(input: unknown) {
   }
 }
 
-
 const updateProductSchema = z.object({
   productId: z.string().regex(/^[1-9]\d*$/),
   name: z.string().trim().min(1).max(150),
   categoryId: z.string().regex(/^[1-9]\d*$/),
   description: z.string().trim(),
   audiences: z.array(z.string().regex(/^[1-9]\d*$/)).min(1),
-  images: z.array(
-    z.object({
-      imageUrl: z.string().url(),
-      isPrimary: z.boolean(),
-    })
-  ).min(1).max(5),
-  variants: z.array(
-    z.object({
-      id: z.string().regex(/^[1-9]\d*$/).optional(),
-      sizeId: z.string().regex(/^[1-9]\d*$/),
-      colorId: z.string().regex(/^[1-9]\d*$/),
-      sku: z.string().trim().min(1).max(100),
-      price: z.string().regex(/^\d+(\.\d{1,2})?$/),
-      stockQuantity: z.string().regex(/^\d+$/),
-    })
-  ).min(1),
+  images: z
+    .array(
+      z.object({
+        imageUrl: z.string().url(),
+        isPrimary: z.boolean(),
+      }),
+    )
+    .min(1)
+    .max(5),
+  variants: z
+    .array(
+      z.object({
+        id: z
+          .string()
+          .regex(/^[1-9]\d*$/)
+          .optional(),
+        sizeId: z.string().regex(/^[1-9]\d*$/),
+        colorId: z.string().regex(/^[1-9]\d*$/),
+        sku: z.string().trim().min(1).max(100),
+        price: z.string().regex(/^\d+(\.\d{1,2})?$/),
+        stockQuantity: z.string().regex(/^\d+$/),
+      }),
+    )
+    .min(1),
   status: z.enum(["DRAFT", "ACTIVE", "INACTIVE", "ARCHIVED"]),
 });
 
 export async function updateProductAction(input: unknown) {
-  const { session } = await requireAnyRole(["OWNER", "ADMIN"]);
+  const { session, role } = await requireAnyRole(["OWNER", "ADMIN"]);
 
   const parsed = updateProductSchema.safeParse(input);
 
@@ -297,6 +313,13 @@ export async function updateProductAction(input: unknown) {
   }
 
   const data = parsed.data;
+
+  if (role === "ADMIN" && data.status === "ARCHIVED") {
+    return {
+      success: false,
+      message: "Hanya OWNER yang dapat mengarsipkan produk.",
+    };
+  }
 
   if (data.images.filter((image) => image.isPrimary).length !== 1) {
     return {
@@ -322,7 +345,7 @@ export async function updateProductAction(input: unknown) {
   }
 
   const normalizedSkus = data.variants.map((variant) =>
-    variant.sku.trim().toUpperCase()
+    variant.sku.trim().toUpperCase(),
   );
 
   if (new Set(normalizedSkus).size !== normalizedSkus.length) {
@@ -333,7 +356,7 @@ export async function updateProductAction(input: unknown) {
   }
 
   const combinations = data.variants.map(
-    (variant) => `${variant.sizeId}-${variant.colorId}`
+    (variant) => `${variant.sizeId}-${variant.colorId}`,
   );
 
   if (new Set(combinations).size !== combinations.length) {
@@ -377,14 +400,19 @@ export async function updateProductAction(input: unknown) {
         throw new Error("PRODUCT_NOT_FOUND");
       }
 
+      if (
+        role === "ADMIN" &&
+        data.status === "ARCHIVED" &&
+        product.status !== "ARCHIVED"
+      ) {
+        throw new Error("FORBIDDEN_ARCHIVE");
+      }
+
       // Validasi kategori.
       const category = await tx.category.findFirst({
         where: {
           id: BigInt(data.categoryId),
-          OR: [
-            { isActive: true },
-            { id: product.categoryId },
-          ],
+          OR: [{ isActive: true }, { id: product.categoryId }],
         },
         select: { id: true },
       });
@@ -407,12 +435,10 @@ export async function updateProductAction(input: unknown) {
         throw new Error("INVALID_AUDIENCE");
       }
 
-      const existingSizeIds = product.variants.map(
-        (variant) => variant.sizeId
-      );
+      const existingSizeIds = product.variants.map((variant) => variant.sizeId);
 
       const existingColorIds = product.variants.map(
-        (variant) => variant.colorId
+        (variant) => variant.colorId,
       );
 
       const requestedSizeIds = [
@@ -429,20 +455,14 @@ export async function updateProductAction(input: unknown) {
         tx.size.findMany({
           where: {
             id: { in: requestedSizeIds },
-            OR: [
-              { isActive: true },
-              { id: { in: existingSizeIds } },
-            ],
+            OR: [{ isActive: true }, { id: { in: existingSizeIds } }],
           },
           select: { id: true },
         }),
         tx.color.findMany({
           where: {
             id: { in: requestedColorIds },
-            OR: [
-              { isActive: true },
-              { id: { in: existingColorIds } },
-            ],
+            OR: [{ isActive: true }, { id: { in: existingColorIds } }],
           },
           select: { id: true },
         }),
@@ -456,17 +476,14 @@ export async function updateProductAction(input: unknown) {
       }
 
       const existingVariantsById = new Map(
-        product.variants.map((variant) => [
-          variant.id.toString(),
-          variant,
-        ])
+        product.variants.map((variant) => [variant.id.toString(), variant]),
       );
 
       const existingVariantsByCombination = new Map(
         product.variants.map((variant) => [
           `${variant.sizeId}-${variant.colorId}`,
           variant,
-        ])
+        ]),
       );
 
       const retainedVariantIds = new Set<string>();
@@ -531,19 +548,16 @@ export async function updateProductAction(input: unknown) {
         const price = new Prisma.Decimal(variant.price);
 
         const existingVariant = variant.id
-        ? existingVariantsById.get(variant.id)
-        : existingVariantsByCombination.get(`${sizeId}-${colorId}`);
+          ? existingVariantsById.get(variant.id)
+          : existingVariantsByCombination.get(`${sizeId}-${colorId}`);
 
         if (
-          existingVariant &&
-          existingVariant.sizeId !== sizeId ||
-          existingVariant &&
-          existingVariant.colorId !== colorId
+          (existingVariant && existingVariant.sizeId !== sizeId) ||
+          (existingVariant && existingVariant.colorId !== colorId)
         ) {
-          const conflictingVariant =
-            existingVariantsByCombination.get(
-              `${sizeId}-${colorId}`
-            );
+          const conflictingVariant = existingVariantsByCombination.get(
+            `${sizeId}-${colorId}`,
+          );
 
           if (
             conflictingVariant &&
@@ -569,9 +583,7 @@ export async function updateProductAction(input: unknown) {
 
               // Varian lama yang masih digunakan tidak dihapus.
               // Varian yang dipilih kembali akan diaktifkan.
-              ...(variant.id
-                ? {}
-                : { isActive: true }),
+              ...(variant.id ? {} : { isActive: true }),
             },
           });
 
@@ -582,8 +594,7 @@ export async function updateProductAction(input: unknown) {
             await tx.inventoryMovement.create({
               data: {
                 variantId,
-                movementType:
-                  stockDifference > 0 ? "IN" : "OUT",
+                movementType: stockDifference > 0 ? "IN" : "OUT",
                 quantity: Math.abs(stockDifference),
                 stockBefore: oldStock,
                 stockAfter: newStock,
@@ -611,9 +622,7 @@ export async function updateProductAction(input: unknown) {
             },
           });
 
-          retainedVariantIds.add(
-            createdVariant.id.toString()
-          );
+          retainedVariantIds.add(createdVariant.id.toString());
 
           // Catat stok awal varian baru.
           if (newStock > 0) {
@@ -668,6 +677,7 @@ export async function updateProductAction(input: unknown) {
     if (error instanceof Error) {
       const messages: Record<string, string> = {
         PRODUCT_NOT_FOUND: "Produk tidak ditemukan.",
+        FORBIDDEN_ARCHIVE: "Hanya OWNER yang dapat mengarsipkan produk.",
         INVALID_CATEGORY: "Kategori produk tidak valid atau tidak aktif.",
         INVALID_AUDIENCE: "Target audiens tidak valid.",
         INVALID_VARIANT_REFERENCE:
@@ -703,10 +713,9 @@ export async function updateProductAction(input: unknown) {
   }
 }
 
-
 export async function activateProductVariantAction(
   productIdInput: string,
-  variantIdInput: string
+  variantIdInput: string,
 ) {
   await requireAnyRole(["OWNER", "ADMIN"]);
 
@@ -797,7 +806,10 @@ const referenceSchema = z.discriminatedUnion("type", [
     name: z.string().trim().min(1).max(50),
     hexCode: z
       .string()
-      .regex(/^#[0-9A-Fa-f]{6}$/, "Kode warna harus berformat HEX, misalnya #000000.")
+      .regex(
+        /^#[0-9A-Fa-f]{6}$/,
+        "Kode warna harus berformat HEX, misalnya #000000.",
+      )
       .optional()
       .or(z.literal("")),
   }),
@@ -913,9 +925,7 @@ export async function createProductReferenceAction(input: unknown) {
       item: {
         id: created.id.toString(),
         name: created.name,
-        ...(data.type === "color"
-          ? { hexCode: data.hexCode || null }
-          : {}),
+        ...(data.type === "color" ? { hexCode: data.hexCode || null } : {}),
       },
     };
   } catch (error) {
@@ -937,7 +947,6 @@ export async function createProductReferenceAction(input: unknown) {
     };
   }
 }
-
 
 export async function deleteProductAction(productIdInput: string) {
   await requireAnyRole(["OWNER"]);
@@ -987,7 +996,7 @@ export async function deleteProductAction(productIdInput: string) {
         (variant) =>
           variant._count.inventoryMovements > 0 ||
           variant._count.cartItems > 0 ||
-          variant._count.orderItems > 0
+          variant._count.orderItems > 0,
       );
 
       if (hasReviews || hasVariantHistory) {

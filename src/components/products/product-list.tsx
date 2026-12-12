@@ -1,11 +1,37 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
-import Link from "next/link";
 import { Search, ImageIcon, Pencil, Eye } from "lucide-react";
 
 import { ProductDeleteButton } from "./product-delete-button";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 type Product = {
   id: string;
@@ -35,18 +61,21 @@ const statusOptions = [
   { value: "ARCHIVED", label: "Diarsipkan" },
 ];
 
-const statusStyles: Record<Product["status"], string> = {
-  ACTIVE: "bg-green-50 text-green-700",
-  DRAFT: "bg-yellow-50 text-yellow-700",
-  INACTIVE: "bg-neutral-100 text-neutral-600",
-  ARCHIVED: "bg-red-50 text-red-600",
-};
-
 const statusLabels: Record<Product["status"], string> = {
   ACTIVE: "Aktif",
   DRAFT: "Draft",
   INACTIVE: "Nonaktif",
   ARCHIVED: "Diarsipkan",
+};
+
+const statusVariants: Record<
+  Product["status"],
+  "default" | "secondary" | "outline" | "destructive"
+> = {
+  ACTIVE: "default",
+  DRAFT: "secondary",
+  INACTIVE: "outline",
+  ARCHIVED: "destructive",
 };
 
 function formatPrice(price: number) {
@@ -57,10 +86,7 @@ function formatPrice(price: number) {
   }).format(price);
 }
 
-function formatPriceRange(
-  minPrice: number | null,
-  maxPrice: number | null
-) {
+function formatPriceRange(minPrice: number | null, maxPrice: number | null) {
   if (minPrice === null || maxPrice === null) {
     return "Belum ditentukan";
   }
@@ -72,10 +98,9 @@ function formatPriceRange(
   return `${formatPrice(minPrice)} - ${formatPrice(maxPrice)}`;
 }
 
-export function ProductList({
-  products,
-  basePath,
-}: ProductListProps) {
+export function ProductList({ products, basePath }: ProductListProps) {
+  const router = useRouter();
+
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
 
@@ -83,196 +108,202 @@ export function ProductList({
 
   const filteredProducts = useMemo(() => {
     return products.filter((product) => {
+      const keyword = search.toLowerCase();
+
       const matchesSearch =
-        product.name.toLowerCase().includes(search.toLowerCase()) ||
-        product.category.toLowerCase().includes(search.toLowerCase()) ||
-        product.slug.toLowerCase().includes(search.toLowerCase());
+        product.name.toLowerCase().includes(keyword) ||
+        product.category.toLowerCase().includes(keyword) ||
+        product.slug.toLowerCase().includes(keyword);
 
       const matchesStatus =
-        statusFilter === "ALL" ||
-        product.status === statusFilter;
+        statusFilter === "ALL" || product.status === statusFilter;
 
       return matchesSearch && matchesStatus;
     });
   }, [products, search, statusFilter]);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
-      <div className="flex flex-col gap-4 border-b border-neutral-100 p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="font-semibold text-neutral-900">
-            Daftar Produk
-          </h2>
+    <Card className="gap-0 py-0">
+      {/* Header dan Filter */}
+      <CardHeader className="gap-4 border-b px-5 py-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <CardTitle>Daftar Produk</CardTitle>
 
-          <p className="mt-1 text-sm text-neutral-500">
-            Menampilkan {filteredProducts.length} dari {products.length} produk.
-          </p>
-        </div>
-
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Cari produk..."
-              className="h-10 w-full rounded-lg border border-neutral-200 bg-white pl-9 pr-3 text-sm outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 sm:w-64"
-            />
+            <CardDescription>
+              Menampilkan {filteredProducts.length} dari {products.length}{" "}
+              produk.
+            </CardDescription>
           </div>
 
-          <select
-            value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
-            className="h-10 rounded-lg border border-neutral-200 bg-white px-3 text-sm outline-none transition focus:border-neutral-900"
-          >
-            {statusOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+
+              <Input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Cari produk..."
+                className="pl-9 sm:w-64"
+              />
+            </div>
+
+            <Select
+              value={statusFilter}
+              onValueChange={(value) => setStatusFilter(value ?? "ALL")}
+            >
+              <SelectTrigger className="w-full sm:w-44">
+                <SelectValue placeholder="Pilih status" />
+              </SelectTrigger>
+
+              <SelectContent>
+                {statusOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
-      </div>
+      </CardHeader>
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[1120px] text-left text-sm">
-          <thead className="bg-neutral-50 text-xs text-neutral-500">
-            <tr>
-              <th className="px-5 py-4 font-medium">Produk</th>
-              <th className="px-5 py-4 font-medium">Kategori</th>
-              <th className="px-5 py-4 font-medium">Target</th>
-              <th className="px-5 py-4 font-medium">Harga</th>
-              <th className="px-5 py-4 font-medium">Stok</th>
-              <th className="px-5 py-4 font-medium">Status</th>
-              <th className="px-5 py-4 text-right font-medium">Varian</th>
-              <th className="px-5 py-4 text-center font-medium">Aksi</th>
-            </tr>
-          </thead>
+      {/* Tabel Produk */}
+      <CardContent className="p-0">
+        <div className="overflow-x-auto">
+          <Table className="min-w-280">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="px-5">Produk</TableHead>
+                <TableHead>Kategori</TableHead>
+                <TableHead>Target</TableHead>
+                <TableHead>Harga</TableHead>
+                <TableHead>Stok</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Varian</TableHead>
+                <TableHead className="px-5 text-center">Aksi</TableHead>
+              </TableRow>
+            </TableHeader>
 
-          <tbody className="divide-y divide-neutral-100">
-            {filteredProducts.length > 0 ? (
-              filteredProducts.map((product) => (
-                <tr
-                  key={product.id}
-                  className="transition hover:bg-neutral-50/70"
-                >
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50">
-                        {product.image ? (
-                          <Image
-                            src={product.image}
-                            alt={product.name}
-                            width={400}
-                            height={400}
-                            className="size-full object-cover"
+            <TableBody>
+              {filteredProducts.length > 0 ? (
+                filteredProducts.map((product) => (
+                  <TableRow key={product.id}>
+                    <TableCell className="px-5">
+                      <div className="flex items-center gap-3">
+                        <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
+                          {product.image ? (
+                            <Image
+                              src={product.image}
+                              alt={product.name}
+                              width={400}
+                              height={400}
+                              className="size-full object-cover"
+                            />
+                          ) : (
+                            <ImageIcon className="size-5 text-muted-foreground" />
+                          )}
+                        </div>
+
+                        <div className="min-w-0">
+                          <p className="font-medium text-foreground">
+                            {product.name}
+                          </p>
+
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {product.slug}
+                          </p>
+                        </div>
+                      </div>
+                    </TableCell>
+
+                    <TableCell>{product.category}</TableCell>
+
+                    <TableCell>
+                      {product.audiences.length > 0
+                        ? product.audiences.join(", ")
+                        : "—"}
+                    </TableCell>
+
+                    <TableCell className="whitespace-nowrap">
+                      {formatPriceRange(product.minPrice, product.maxPrice)}
+                    </TableCell>
+
+                    <TableCell className="tabular-nums">
+                      {product.totalStock.toLocaleString("id-ID")}
+                    </TableCell>
+
+                    <TableCell>
+                      <Badge variant={statusVariants[product.status]}>
+                        {statusLabels[product.status]}
+                      </Badge>
+                    </TableCell>
+
+                    <TableCell className="text-right tabular-nums">
+                      {product.variantCount}
+                    </TableCell>
+
+                    <TableCell className="px-5">
+                      <div className="flex items-center justify-center gap-1">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          title="Detail produk"
+                          aria-label={`Detail ${product.name}`}
+                          onClick={() =>
+                            router.push(`${basePath}/${product.id}`)
+                          }
+                        >
+                          <Eye className="size-4" />
+                        </Button>
+
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          title="Edit produk"
+                          aria-label={`Edit ${product.name}`}
+                          onClick={() =>
+                            router.push(`${basePath}/${product.id}/edit`)
+                          }
+                        >
+                          <Pencil className="size-4" />
+                        </Button>
+
+                        {isOwner && (
+                          <ProductDeleteButton
+                            productId={product.id}
+                            productName={product.name}
+                            basePath={basePath}
                           />
-                        ) : (
-                          <ImageIcon className="size-5 text-neutral-400" />
                         )}
                       </div>
-
-                      <div className="min-w-0">
-                        <p className="font-medium text-neutral-900">
-                          {product.name}
-                        </p>
-
-                        <p className="mt-1 text-xs text-neutral-400">
-                          {product.slug}
-                        </p>
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={8} className="h-48 text-center">
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <div className="rounded-full bg-muted p-3">
+                        <Search className="size-5 text-muted-foreground" />
                       </div>
+
+                      <p className="font-medium">Produk tidak ditemukan</p>
+
+                      <p className="text-sm text-muted-foreground">
+                        Coba ubah kata kunci pencarian atau filter status.
+                      </p>
                     </div>
-                  </td>
-
-                  <td className="px-5 py-4 text-neutral-600">
-                    {product.category}
-                  </td>
-
-                  <td className="px-5 py-4 text-neutral-600">
-                    {product.audiences.length > 0
-                      ? product.audiences.join(", ")
-                      : "-"}
-                  </td>
-
-                  <td className="px-5 py-4 whitespace-nowrap text-neutral-700">
-                    {formatPriceRange(
-                      product.minPrice,
-                      product.maxPrice
-                    )}
-                  </td>
-
-                  <td className="px-5 py-4 tabular-nums text-neutral-700">
-                    {product.totalStock.toLocaleString("id-ID")}
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <span
-                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${statusStyles[product.status]}`}
-                    >
-                      {statusLabels[product.status]}
-                    </span>
-                  </td>
-
-                  <td className="px-5 py-4 text-right tabular-nums text-neutral-600">
-                    {product.variantCount}
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <div className="flex items-center justify-center gap-2">
-                      <Link
-                        href={`${basePath}/${product.id}`}
-                        aria-label={`Detail ${product.name}`}
-                        title="Detail produk"
-                        className="inline-flex size-9 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 transition hover:border-neutral-900 hover:bg-neutral-900 hover:text-white"
-                      >
-                        <Eye className="size-4" />
-                      </Link>
-
-                      <Link
-                        href={`${basePath}/${product.id}/edit`}
-                        aria-label={`Edit ${product.name}`}
-                        title="Edit produk"
-                        className="inline-flex size-9 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 transition hover:border-neutral-900 hover:bg-neutral-900 hover:text-white"
-                      >
-                        <Pencil className="size-4" />
-                      </Link>
-
-                      {isOwner && (
-                        <ProductDeleteButton
-                          productId={product.id}
-                          productName={product.name}
-                          basePath={basePath}
-                        />
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td
-                  colSpan={8}
-                  className="px-5 py-14 text-center"
-                >
-                  <div className="flex flex-col items-center gap-2">
-                    <Search className="size-8 text-neutral-300" />
-
-                    <p className="font-medium text-neutral-700">
-                      Produk tidak ditemukan
-                    </p>
-
-                    <p className="text-xs text-neutral-500">
-                      Coba ubah kata kunci pencarian atau filter status.
-                    </p>
-                  </div>
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

@@ -1,13 +1,23 @@
-
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Pencil } from "lucide-react";
+import { ArrowLeft, Pencil, ShieldAlert, UserRound } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth-guard";
 
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
 import { AdminStatusButton } from "./admin-status-button";
 import { DeleteAdminButton } from "./delete-admin-button";
+import AdminResetPasswordButton from "../admin-reset-password-button";
 
 type AdminDetailPageProps = {
   params: Promise<{ id: string }>;
@@ -52,51 +62,85 @@ export default async function AdminDetailPage({
     minute: "2-digit",
   });
 
+  const statusLabel =
+    admin.status === "ACTIVE"
+      ? "Aktif"
+      : admin.status === "INACTIVE"
+        ? "Nonaktif"
+        : "Ditangguhkan";
+
+  const statusVariant =
+    admin.status === "ACTIVE"
+      ? "default"
+      : admin.status === "INACTIVE"
+        ? "secondary"
+        : "destructive";
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <Link
-          href="/owner/admins"
-          className="text-sm text-neutral-500 hover:text-black"
+      {/* Page Header */}
+      <div className="space-y-4">
+        <Button
+          variant="ghost"
+          size="sm"
+          nativeButton={false}
+          render={<Link href="/owner/admins" />}
+          className="-ml-2 text-muted-foreground"
         >
-          ← Kembali ke Daftar Admin
-        </Link>
+          <ArrowLeft className="size-4" />
+          Kembali ke Daftar Admin
+        </Button>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold">Detail Admin</h1>
-            <p className="mt-1 text-sm text-neutral-500">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Detail Admin
+            </h1>
+            <p className="text-sm text-muted-foreground">
               Informasi lengkap akun Admin WEARLY.
             </p>
           </div>
 
-          <Link
-            href={`/owner/admins/${id}/edit`}
-            className="inline-flex items-center gap-2 rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white hover:bg-neutral-800"
+          <Button
+            nativeButton={false}
+            render={<Link href={`/owner/admins/${id}/edit`} />}
           >
-            <Pencil size={16} />
+            <Pencil className="size-4" />
             Edit Admin
-          </Link>
+          </Button>
         </div>
       </div>
 
-      <div className="rounded-xl border border-neutral-200 bg-white">
-        <div className="border-b border-neutral-200 p-6">
-          <h2 className="font-semibold">{admin.name}</h2>
-          <p className="mt-1 text-sm text-neutral-500">
-            Administrator WEARLY
-          </p>
-        </div>
+      {/* Admin Information */}
+      <Card className="gap-0 py-0">
+        <CardHeader className="border-b px-5 py-5">
+          <div className="flex items-center gap-3">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-muted">
+              <UserRound className="size-5 text-muted-foreground" />
+            </div>
 
-        <div className="divide-y divide-neutral-100">
+            <div className="min-w-0 flex-1 space-y-1">
+              <CardTitle className="truncate">{admin.name}</CardTitle>
+              <CardDescription>
+                Administrator WEARLY
+              </CardDescription>
+            </div>
+
+            <Badge variant={statusVariant}>
+              {statusLabel}
+            </Badge>
+          </div>
+        </CardHeader>
+
+        <CardContent className="divide-y p-0">
           <DetailRow label="ID Admin" value={admin.id.toString()} />
           <DetailRow label="Nama Lengkap" value={admin.name} />
           <DetailRow label="Email" value={admin.email} />
-          <DetailRow label="Nomor Telepon" value={admin.phone || "Belum diisi"} />
           <DetailRow
-            label="Status Akun"
-            value={admin.status === "ACTIVE" ? "Aktif" : admin.status === "INACTIVE" ? "Tidak Aktif" : "Ditangguhkan"}
+            label="Nomor Telepon"
+            value={admin.phone || "Belum diisi"}
           />
+          <DetailRow label="Status Akun" value={statusLabel} />
           <DetailRow
             label="Tanggal Dibuat"
             value={dateFormatter.format(admin.createdAt)}
@@ -105,43 +149,56 @@ export default async function AdminDetailPage({
             label="Terakhir Diperbarui"
             value={dateFormatter.format(admin.updatedAt)}
           />
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
-      {/* Pengelolaan Akun */}
-      <div className="rounded-xl border border-neutral-200 bg-white p-6">
-        <h2 className="font-semibold">Pengelolaan Akun</h2>
+      {/* Account Management */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Pengelolaan Akun</CardTitle>
+          <CardDescription>
+            Atur akses Admin ke dashboard WEARLY dan kelola keamanan
+            akunnya.
+          </CardDescription>
+        </CardHeader>
 
-        <p className="mt-1 text-sm text-neutral-500">
-          Atur akses Admin ke dashboard WEARLY.
-        </p>
-
-        <div className="mt-4">
+        <CardContent className="flex flex-wrap items-center gap-3">
           <AdminStatusButton
             adminId={admin.id.toString()}
             status={admin.status}
           />
-        </div>
-      </div>
 
-      {/* Hapus */}
-      <div className="rounded-xl border border-red-200 bg-white p-6">
-        <h2 className="font-semibold text-red-600">
-          Zona Berbahaya
-        </h2>
+          <AdminResetPasswordButton
+            adminId={admin.id.toString()}
+            adminName={admin.name}
+            variant="full"
+          />
+        </CardContent>
+      </Card>
 
-        <p className="mt-1 text-sm text-neutral-500">
-          Hapus akun Admin secara permanen jika akun belum memiliki
-          data atau riwayat aktivitas.
-        </p>
+      {/* Danger Zone */}
+      <Card className="border-destructive/30">
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <ShieldAlert className="size-5 text-destructive" />
+            <CardTitle className="text-destructive">
+              Zona Berbahaya
+            </CardTitle>
+          </div>
 
-        <div className="mt-4">
+          <CardDescription>
+            Hapus akun Admin secara permanen jika akun belum memiliki
+            data atau riwayat aktivitas.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent>
           <DeleteAdminButton
             adminId={admin.id.toString()}
             adminName={admin.name}
           />
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
@@ -154,9 +211,9 @@ function DetailRow({
   value: string;
 }) {
   return (
-    <div className="grid gap-1 px-6 py-4 sm:grid-cols-[180px_1fr] sm:gap-4">
-      <p className="text-sm text-neutral-500">{label}</p>
-      <p className="break-words text-sm font-medium text-neutral-900">
+    <div className="grid gap-1 px-5 py-4 sm:grid-cols-[180px_1fr] sm:gap-4">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="wrap-break-word text-sm font-medium text-foreground">
         {value}
       </p>
     </div>

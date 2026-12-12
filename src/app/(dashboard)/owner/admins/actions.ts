@@ -1,6 +1,7 @@
 "use server";
 
 import { hash } from "bcryptjs";
+import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -8,36 +9,38 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth-guard";
 
-const createAdminSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(3, "Nama minimal 3 karakter.")
-    .max(100, "Nama maksimal 100 karakter."),
+const createAdminSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(3, "Nama minimal 3 karakter.")
+      .max(100, "Nama maksimal 100 karakter."),
 
-  email: z
-    .string()
-    .trim()
-    .email("Format email tidak valid.")
-    .max(150, "Email maksimal 150 karakter.")
-    .transform((value) => value.toLowerCase()),
+    email: z
+      .string()
+      .trim()
+      .email("Format email tidak valid.")
+      .max(150, "Email maksimal 150 karakter.")
+      .transform((value) => value.toLowerCase()),
 
-  phone: z
-    .string()
-    .trim()
-    .max(20, "Nomor telepon maksimal 20 karakter.")
-    .optional(),
+    phone: z
+      .string()
+      .trim()
+      .max(20, "Nomor telepon maksimal 20 karakter.")
+      .optional(),
 
-  password: z
-    .string()
-    .min(12, "Password minimal 12 karakter.")
-    .max(72, "Password maksimal 72 karakter."),
+    password: z
+      .string()
+      .min(12, "Password minimal 12 karakter.")
+      .max(72, "Password maksimal 72 karakter."),
 
-  confirmPassword: z.string(),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Konfirmasi password tidak cocok.",
-  path: ["confirmPassword"],
-});
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Konfirmasi password tidak cocok.",
+    path: ["confirmPassword"],
+  });
 
 export type CreateAdminState = {
   success: boolean;
@@ -107,6 +110,7 @@ export async function createAdminAction(
         phone: phone || null,
         passwordHash,
         status: "ACTIVE",
+        mustChangePassword: true,
       },
     });
   } catch (error) {
@@ -128,7 +132,6 @@ export async function createAdminAction(
   revalidatePath("/owner/admins");
   redirect("/owner/admins");
 }
-
 
 const updateAdminSchema = z.object({
   id: z.string().regex(/^[1-9]\d*$/, "ID Admin tidak valid."),
@@ -248,7 +251,6 @@ export async function updateAdminAction(
   redirect(`/owner/admins/${id}`);
 }
 
-
 export async function toggleAdminStatusAction(
   adminId: string,
 ): Promise<{ success: boolean; message: string }> {
@@ -284,12 +286,12 @@ export async function toggleAdminStatusAction(
   if (admin.status === "SUSPENDED") {
     return {
       success: false,
-      message: "Admin yang ditangguhkan tidak dapat diaktifkan melalui fitur ini.",
+      message:
+        "Admin yang ditangguhkan tidak dapat diaktifkan melalui fitur ini.",
     };
   }
 
-  const nextStatus =
-    admin.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
+  const nextStatus = admin.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
 
   await prisma.user.update({
     where: { id },
@@ -398,5 +400,72 @@ export async function deleteAdminAction(
   return {
     success: true,
     message: `Admin ${admin.name} berhasil dihapus.`,
+  };
+}
+
+
+export type ResetAdminPasswordState = {
+  success: boolean;
+  message: string;
+  temporaryPassword?: string;
+};
+
+export async function resetAdminPasswordAction(
+  adminId: string,
+): Promise<ResetAdminPasswordState> {
+  await requireRole("OWNER");
+
+  if (!/^[1-9]\d*$/.test(adminId)) {
+    return {
+      success: false,
+      message: "ID Admin tidak valid.",
+    };
+  }
+
+  const id = BigInt(adminId);
+
+  const admin = await prisma.user.findFirst({
+    where: {
+      id,
+      role: { name: "ADMIN" },
+    },
+    select: {
+      id: true,
+      status: true,
+    },
+  });
+
+  if (!admin) {
+    return {
+      success: false,
+      message: "Data Admin tidak ditemukan.",
+    };
+  }
+
+  if (admin.status !== "ACTIVE") {
+    return {
+      success: false,
+      message: "Reset password hanya dapat dilakukan pada Admin aktif.",
+    };
+  }
+
+  const temporaryPassword = randomBytes(18).toString("base64url");
+  const passwordHash = await hash(temporaryPassword, 12);
+
+  await prisma.user.update({
+    where: { id },
+    data: {
+      passwordHash,
+      mustChangePassword: true,
+    },
+  });
+
+  revalidatePath("/owner/admins");
+  revalidatePath(`/owner/admins/${adminId}`);
+
+  return {
+    success: true,
+    message: "Password Admin berhasil direset.",
+    temporaryPassword,
   };
 }

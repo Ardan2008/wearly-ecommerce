@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
+
 import { loginAction } from "@/app/(auth)/login/actions";
 
 import { Button } from "@/components/ui/button";
@@ -80,6 +82,16 @@ export default function LoginPage() {
               {isPending ? "Memproses..." : "Masuk"}
             </Button>
           </form>
+
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            Belum punya akun?{" "}
+            <Link
+              href="/register"
+              className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+            >
+              Daftar sekarang
+            </Link>
+          </p>
         </CardContent>
       </Card>
     </main>

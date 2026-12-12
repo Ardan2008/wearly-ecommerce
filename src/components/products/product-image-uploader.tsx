@@ -1,9 +1,15 @@
-
 "use client";
 
 import { useRef, useState } from "react";
-import { ImagePlus, Star, Trash2, LoaderCircle } from "lucide-react";
 import Image from "next/image";
+import {
+  ImagePlus,
+  Star,
+  Trash2,
+  LoaderCircle,
+} from "lucide-react";
+
+import { Button } from "@/components/ui/button";
 
 export type ProductImageValue = {
   imageUrl: string;
@@ -30,20 +36,20 @@ export function ProductImageUploader({
   maxImages = 5,
 }: ProductImageUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState("");
 
   async function uploadImage(file: File): Promise<string> {
-    const signatureResponse = await fetch(
-      "/api/cloudinary/signature",
-      { method: "GET" }
-    );
+    const signatureResponse = await fetch("/api/cloudinary/signature", {
+      method: "GET",
+    });
 
     const signatureData = await signatureResponse.json();
 
     if (!signatureResponse.ok) {
       throw new Error(
-        signatureData.message || "Gagal mendapatkan upload signature."
+        signatureData.message || "Gagal mendapatkan upload signature.",
       );
     }
 
@@ -61,14 +67,14 @@ export function ProductImageUploader({
       {
         method: "POST",
         body: formData,
-      }
+      },
     );
 
     const uploadData = await uploadResponse.json();
 
     if (!uploadResponse.ok) {
       throw new Error(
-        uploadData.error?.message || "Gagal mengunggah gambar."
+        uploadData.error?.message || "Gagal mengunggah gambar.",
       );
     }
 
@@ -76,7 +82,7 @@ export function ProductImageUploader({
   }
 
   async function handleFiles(
-    event: React.ChangeEvent<HTMLInputElement>
+    event: React.ChangeEvent<HTMLInputElement>,
   ) {
     const files = Array.from(event.target.files ?? []);
 
@@ -93,7 +99,9 @@ export function ProductImageUploader({
     }
 
     if (files.length > remainingSlots) {
-      setError(`Kamu hanya dapat menambahkan ${remainingSlots} gambar lagi.`);
+      setError(
+        `Kamu hanya dapat menambahkan ${remainingSlots} gambar lagi.`,
+      );
       event.target.value = "";
       return;
     }
@@ -131,7 +139,7 @@ export function ProductImageUploader({
       setError(
         err instanceof Error
           ? err.message
-          : "Terjadi kesalahan saat mengunggah gambar."
+          : "Terjadi kesalahan saat mengunggah gambar.",
       );
     } finally {
       setIsUploading(false);
@@ -147,7 +155,7 @@ export function ProductImageUploader({
       value.map((image, i) => ({
         ...image,
         isPrimary: i === index,
-      }))
+      })),
     );
   }
 
@@ -155,7 +163,10 @@ export function ProductImageUploader({
     const updatedImages = value.filter((_, i) => i !== index);
 
     if (value[index]?.isPrimary && updatedImages.length > 0) {
-      updatedImages[0].isPrimary = true;
+      updatedImages[0] = {
+        ...updatedImages[0],
+        isPrimary: true,
+      };
     }
 
     onChange(updatedImages);
@@ -164,11 +175,9 @@ export function ProductImageUploader({
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-sm font-medium text-neutral-900">
-          Gambar Produk
-        </h3>
+        <h3 className="text-sm font-medium">Gambar Produk</h3>
 
-        <p className="mt-1 text-xs text-neutral-500">
+        <p className="mt-1 text-xs text-muted-foreground">
           JPG, PNG, atau WebP. Maksimal 5 MB per gambar.
         </p>
       </div>
@@ -177,7 +186,7 @@ export function ProductImageUploader({
         {value.map((image, index) => (
           <div
             key={image.imageUrl}
-            className="group relative aspect-square overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50"
+            className="group relative aspect-square overflow-hidden rounded-xl border bg-muted/30"
           >
             <Image
               src={image.imageUrl}
@@ -188,53 +197,60 @@ export function ProductImageUploader({
             />
 
             {image.isPrimary && (
-              <span className="absolute left-2 top-2 rounded-md bg-black px-2 py-1 text-[10px] font-medium text-white">
+              <span className="absolute left-2 top-2 rounded-md bg-primary px-2 py-1 text-[10px] font-medium text-primary-foreground shadow-sm">
                 Utama
               </span>
             )}
 
-            <div className="absolute inset-x-0 bottom-0 flex justify-between bg-black/60 p-2 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
-              <button
+            <div className="absolute inset-x-0 bottom-0 flex justify-between bg-black/60 p-2 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-sm"
                 onClick={() => setPrimary(index)}
                 title="Jadikan gambar utama"
-                className="rounded-md p-1.5 text-white hover:bg-white/20"
+                aria-label="Jadikan gambar utama"
+                className="text-white hover:bg-white/20 hover:text-white"
               >
                 <Star
-                  className="h-4 w-4"
+                  className="size-4"
                   fill={image.isPrimary ? "currentColor" : "none"}
                 />
-              </button>
+              </Button>
 
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-sm"
                 onClick={() => removeImage(index)}
                 title="Hapus gambar"
-                className="rounded-md p-1.5 text-white hover:bg-red-500"
+                aria-label="Hapus gambar"
+                className="text-white hover:bg-destructive hover:text-white"
               >
-                <Trash2 className="h-4 w-4" />
-              </button>
+                <Trash2 className="size-4" />
+              </Button>
             </div>
           </div>
         ))}
 
         {value.length < maxImages && (
-          <button
+          <Button
             type="button"
+            variant="outline"
             disabled={isUploading}
             onClick={() => inputRef.current?.click()}
-            className="flex aspect-square flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-300 bg-white text-neutral-500 transition hover:border-neutral-500 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex aspect-square h-auto w-full flex-col gap-2 rounded-xl border-dashed text-muted-foreground hover:border-foreground hover:bg-muted/50"
           >
             {isUploading ? (
-              <LoaderCircle className="h-6 w-6 animate-spin" />
+              <LoaderCircle className="size-6 animate-spin" />
             ) : (
-              <ImagePlus className="h-6 w-6" />
+              <ImagePlus className="size-6" />
             )}
 
             <span className="text-xs font-medium">
               {isUploading ? "Mengunggah..." : "Tambah Gambar"}
             </span>
-          </button>
+          </Button>
         )}
       </div>
 
@@ -248,10 +264,12 @@ export function ProductImageUploader({
       />
 
       {error && (
-        <p className="text-sm text-red-600">{error}</p>
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
       )}
 
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-muted-foreground">
         {value.length} dari {maxImages} gambar. Klik ikon bintang untuk
         menentukan gambar utama.
       </p>

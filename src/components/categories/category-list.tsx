@@ -2,7 +2,26 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Search, Plus, Pencil } from "lucide-react";
+import { Plus, Pencil, Search } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import { CategoryStatusButton } from "./category-status-button";
 import { CategoryDeleteButton } from "./category-delete-button";
@@ -46,6 +65,15 @@ export function CategoryList({
     );
   }, [categories, search]);
 
+  const activeCount = categories.filter(
+    (category) => category.isActive,
+  ).length;
+
+  const totalProducts = categories.reduce(
+    (total, category) => total + category.productCount,
+    0,
+  );
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -55,184 +83,182 @@ export function CategoryList({
             Kategori Produk
           </h1>
 
-          <p className="mt-1 text-sm text-neutral-500">
+          <p className="mt-1 text-sm text-muted-foreground">
             Kelola kategori dan subkategori produk WEARLY.
           </p>
         </div>
 
-        <Link
-          href={`${basePath}/new`}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white transition hover:bg-neutral-800"
+        <Button
+          nativeButton={false}
+          render={
+            <Link href={`${basePath}/new`} />
+          }
         >
-          <Plus size={16} />
+          <Plus className="size-4" />
           Tambah Kategori
-        </Link>
+        </Button>
       </div>
 
       {/* Statistik */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-neutral-200 bg-white p-5">
-          <p className="text-sm text-neutral-500">Total Kategori</p>
+        <Card>
+          <CardContent className="pt-6">
+            <p className="text-sm text-muted-foreground">
+              Total Kategori
+            </p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">
+              {categories.length}
+            </p>
+          </CardContent>
+        </Card>
 
-          <p className="mt-2 text-2xl font-semibold">
-            {categories.length}
-          </p>
-        </div>
+        <Card>
+          <CardContent className="pt-6">
+            <p className="text-sm text-muted-foreground">
+              Kategori Aktif
+            </p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">
+              {activeCount}
+            </p>
+          </CardContent>
+        </Card>
 
-        <div className="rounded-xl border border-neutral-200 bg-white p-5">
-          <p className="text-sm text-neutral-500">Kategori Aktif</p>
-
-          <p className="mt-2 text-2xl font-semibold">
-            {categories.filter((item) => item.isActive).length}
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-neutral-200 bg-white p-5">
-          <p className="text-sm text-neutral-500">
-            Total Produk Terhubung
-          </p>
-
-          <p className="mt-2 text-2xl font-semibold">
-            {categories.reduce(
-              (total, item) => total + item.productCount,
-              0,
-            )}
-          </p>
-        </div>
+        <Card>
+          <CardContent className="pt-6">
+            <p className="text-sm text-muted-foreground">
+              Total Produk Terhubung
+            </p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">
+              {totalProducts}
+            </p>
+          </CardContent>
+        </Card>
       </div>
 
-      {/* Tabel Kategori */}
-      <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
-        {/* Pencarian */}
-        <div className="border-b border-neutral-200 p-4">
-          <div className="relative max-w-sm">
-            <Search
-              size={17}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-            />
+      {/* Daftar Kategori */}
+      <Card className="gap-0 overflow-hidden py-0">
+        <CardHeader className="border-b py-5">
+          <CardTitle>Daftar Kategori</CardTitle>
+          <CardDescription>
+            Daftar seluruh kategori dan subkategori produk.
+          </CardDescription>
 
-            <input
+          <div className="relative mt-2 max-w-sm">
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+
+            <Input
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Cari nama atau slug kategori..."
-              className="h-10 w-full rounded-lg border border-neutral-200 bg-white pl-9 pr-3 text-sm outline-none transition placeholder:text-neutral-400 focus:border-neutral-500"
+              className="pl-9"
             />
           </div>
-        </div>
+        </CardHeader>
 
-        {/* Tabel */}
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-190 text-left text-sm">
-            <thead className="bg-neutral-50 text-neutral-500">
-              <tr>
-                <th className="px-5 py-3 font-medium">Kategori</th>
-                <th className="px-5 py-3 font-medium">
-                  Kategori Induk
-                </th>
-                <th className="px-5 py-3 font-medium">Produk</th>
-                <th className="px-5 py-3 font-medium">Subkategori</th>
-                <th className="px-5 py-3 font-medium">Status</th>
-                <th className="px-5 py-3 text-right font-medium">
-                  Aksi
-                </th>
-              </tr>
-            </thead>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Kategori</TableHead>
+                  <TableHead>Kategori Induk</TableHead>
+                  <TableHead>Produk</TableHead>
+                  <TableHead>Subkategori</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Aksi</TableHead>
+                </TableRow>
+              </TableHeader>
 
-            <tbody className="divide-y divide-neutral-100">
-              {filteredCategories.map((category) => (
-                <tr
-                  key={category.id}
-                  className="hover:bg-neutral-50/70"
-                >
-                  <td className="px-5 py-4">
-                    <div className="font-medium text-neutral-900">
-                      {category.parentName ? "↳ " : ""}
-                      {category.name}
-                    </div>
+              <TableBody>
+                {filteredCategories.map((category) => (
+                  <TableRow key={category.id}>
+                    <TableCell>
+                      <div className="font-medium">
+                        {category.parentName ? "↳ " : ""}
+                        {category.name}
+                      </div>
 
-                    <div className="mt-1 text-xs text-neutral-500">
-                      /{category.slug}
-                    </div>
-                  </td>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        /{category.slug}
+                      </p>
+                    </TableCell>
 
-                  <td className="px-5 py-4 text-neutral-600">
-                    {category.parentName ?? "Kategori utama"}
-                  </td>
+                    <TableCell className="text-muted-foreground">
+                      {category.parentName ?? "Kategori utama"}
+                    </TableCell>
 
-                  <td className="px-5 py-4 text-neutral-600">
-                    {category.productCount}
-                  </td>
+                    <TableCell className="tabular-nums">
+                      {category.productCount}
+                    </TableCell>
 
-                  <td className="px-5 py-4 text-neutral-600">
-                    {category.childCount}
-                  </td>
+                    <TableCell className="tabular-nums">
+                      {category.childCount}
+                    </TableCell>
 
-                  <td className="px-5 py-4">
-                    <span
-                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
-                        category.isActive
-                          ? "bg-neutral-100 text-neutral-800"
-                          : "bg-red-50 text-red-600"
-                      }`}
-                    >
-                      {category.isActive ? "Aktif" : "Nonaktif"}
-                    </span>
-                  </td>
-
-                  {/* Aksi */}
-                  <td className="px-5 py-4">
-                    <div className="flex justify-end gap-2">
-                      {/* Edit */}
-                      <Link
-                        href={`${basePath}/${category.id}/edit`}
-                        title="Edit kategori"
-                        aria-label={`Edit ${category.name}`}
-                        className="rounded-lg border border-neutral-200 p-2 text-neutral-600 hover:bg-neutral-100"
+                    <TableCell>
+                      <Badge
+                        variant={category.isActive ? "secondary" : "destructive"}
                       >
-                        <Pencil size={15} />
-                      </Link>
+                        {category.isActive ? "Aktif" : "Nonaktif"}
+                      </Badge>
+                    </TableCell>
 
-                      {/* Aktif / Nonaktif */}
-                      <CategoryStatusButton
-                        categoryId={category.id}
-                        isActive={category.isActive}
-                      />
+                    <TableCell>
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          nativeButton={false}
+                          render={
+                            <Link
+                              href={`${basePath}/${category.id}/edit`}
+                            />
+                          }
+                          variant="outline"
+                          size="icon"
+                          title="Edit kategori"
+                          aria-label={`Edit ${category.name}`}
+                        >
+                          <Pencil className="size-4" />
+                        </Button>
 
-                      {/* Hapus khusus Owner */}
-                      {canDelete && (
-                        <CategoryDeleteButton
+                        <CategoryStatusButton
                           categoryId={category.id}
-                          categoryName={category.name}
+                          isActive={category.isActive}
                         />
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
 
-              {filteredCategories.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-5 py-12 text-center text-neutral-500"
-                  >
-                    {categories.length === 0
-                      ? "Belum ada kategori. Tambahkan kategori pertama."
-                      : "Kategori tidak ditemukan."}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                        {canDelete && (
+                          <CategoryDeleteButton
+                            categoryId={category.id}
+                            categoryName={category.name}
+                          />
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
 
-        {/* Informasi jumlah data */}
-        <div className="border-t border-neutral-200 px-5 py-3 text-xs text-neutral-500">
+                {filteredCategories.length === 0 && (
+                  <TableRow>
+                    <TableCell
+                      colSpan={6}
+                      className="h-32 text-center text-muted-foreground"
+                    >
+                      {categories.length === 0
+                        ? "Belum ada kategori. Tambahkan kategori pertama."
+                        : "Kategori tidak ditemukan."}
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+
+        <div className="border-t px-5 py-3 text-xs text-muted-foreground">
           Menampilkan {filteredCategories.length} dari{" "}
           {categories.length} kategori
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

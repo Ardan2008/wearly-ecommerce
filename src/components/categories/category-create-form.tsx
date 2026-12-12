@@ -1,7 +1,12 @@
-
 "use client";
 
 import { useActionState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent } from "@/components/ui/card";
+
 import {
   createCategoryAction,
   type CategoryFormState,
@@ -12,27 +17,27 @@ const initialState: CategoryFormState = {};
 export function CategoryCreateForm() {
   const [state, formAction, isPending] = useActionState(
     createCategoryAction,
-    initialState
+    initialState,
   );
 
   return (
     <form action={formAction} className="space-y-6">
       {state.error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-          {state.error}
-        </div>
+        <Card className="border-destructive/30 bg-destructive/5 py-0">
+          <CardContent className="p-4">
+            <p className="text-sm font-medium text-destructive">
+              {state.error}
+            </p>
+          </CardContent>
+        </Card>
       )}
 
       <div className="space-y-2">
-        <label
-          htmlFor="name"
-          className="text-sm font-medium text-neutral-900"
-        >
-          Nama Kategori
-          <span className="ml-1 text-red-500">*</span>
-        </label>
+        <Label htmlFor="name">
+          Nama Kategori <span className="text-destructive">*</span>
+        </Label>
 
-        <input
+        <Input
           id="name"
           name="name"
           type="text"
@@ -40,18 +45,17 @@ export function CategoryCreateForm() {
           maxLength={100}
           required
           autoComplete="off"
-          className="h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900"
         />
+
+        <p className="text-xs text-muted-foreground">
+          Gunakan nama kategori yang singkat dan mudah dipahami.
+        </p>
       </div>
 
-      <div className="flex justify-end border-t border-neutral-100 pt-5">
-        <button
-          type="submit"
-          disabled={isPending}
-          className="inline-flex h-11 items-center justify-center rounded-lg bg-neutral-900 px-5 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
-        >
+      <div className="flex justify-end border-t pt-5">
+        <Button type="submit" disabled={isPending}>
           {isPending ? "Menyimpan..." : "Simpan Kategori"}
-        </button>
+        </Button>
       </div>
     </form>
   );

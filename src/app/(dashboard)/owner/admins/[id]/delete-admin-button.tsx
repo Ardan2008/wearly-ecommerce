@@ -1,11 +1,24 @@
-
 "use client";
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { deleteAdminAction } from "../actions";
+
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 
 type DeleteAdminButtonProps = {
   adminId: string;
@@ -17,47 +30,76 @@ export function DeleteAdminButton({
   adminName,
 }: DeleteAdminButtonProps) {
   const [pending, startTransition] = useTransition();
-  const [message, setMessage] = useState("");
+  const [open, setOpen] = useState(false);
   const router = useRouter();
 
   function handleDelete() {
-    const confirmed = window.confirm(
-      `Apakah kamu yakin ingin menghapus akun Admin "${adminName}"? Tindakan ini tidak dapat dibatalkan.`,
-    );
-
-    if (!confirmed) return;
-
-    setMessage("");
-
     startTransition(async () => {
-      const result = await deleteAdminAction(adminId);
+      try {
+        const result = await deleteAdminAction(adminId);
 
-      setMessage(result.message);
+        if (!result.success) {
+          toast.error(result.message);
+          return;
+        }
 
-      if (result.success) {
+        toast.success(result.message);
+        setOpen(false);
         router.push("/owner/admins");
         router.refresh();
+      } catch {
+        toast.error("Terjadi kesalahan saat menghapus Admin.");
       }
     });
   }
 
   return (
-    <div className="space-y-2">
-      <button
-        type="button"
-        onClick={handleDelete}
-        disabled={pending}
-        className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogTrigger
+        render={
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={pending}
+          />
+        }
       >
-        <Trash2 size={16} />
-        {pending ? "Menghapus..." : "Hapus Admin"}
-      </button>
+        <Trash2 className="size-4" />
+        Hapus Admin
+      </AlertDialogTrigger>
 
-      {message && (
-        <p className="text-sm text-red-600" role="alert">
-          {message}
-        </p>
-      )}
-    </div>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            Hapus akun Admin?
+          </AlertDialogTitle>
+
+          <AlertDialogDescription>
+            Apakah kamu yakin ingin menghapus akun Admin{" "}
+            <span className="font-semibold text-foreground">
+              {adminName}
+            </span>
+            ? Tindakan ini tidak dapat dibatalkan.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={pending}>
+            Batal
+          </AlertDialogCancel>
+
+          <AlertDialogAction
+            variant="destructive"
+            disabled={pending}
+            onClick={(event) => {
+              event.preventDefault();
+              handleDelete();
+            }}
+          >
+            {pending ? "Menghapus..." : "Ya, Hapus Admin"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

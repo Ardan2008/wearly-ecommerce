@@ -7,6 +7,8 @@ const roleHome = {
   CUSTOMER: "/account",
 } as const;
 
+const changePasswordPath = "/change-password";
+
 export const proxy = auth((request) => {
   const { pathname } = request.nextUrl;
   const session = request.auth;
@@ -15,46 +17,74 @@ export const proxy = auth((request) => {
   const isAdminRoute = pathname.startsWith("/admin");
   const isCustomerRoute = pathname.startsWith("/account");
   const isLoginPage = pathname === "/login";
+  const isChangePasswordPage = pathname === changePasswordPath;
 
-  // Pengguna belum login.
   if (!session?.user) {
-    if (isOwnerRoute || isAdminRoute || isCustomerRoute) {
-      return NextResponse.redirect(
-        new URL("/login", request.url)
-      );
+    if (
+      isOwnerRoute ||
+      isAdminRoute ||
+      isCustomerRoute ||
+      isChangePasswordPage
+    ) {
+      return NextResponse.redirect(new URL("/login", request.url));
     }
 
     return NextResponse.next();
   }
 
   const role = session.user.role;
+  const isAccountActive = session.user.isAccountActive;
+  const mustChangePassword = session.user.mustChangePassword;
 
-  // Pengguna sudah login, tetapi mengakses halaman login.
+  // Tolak akun yang tidak aktif atau ditangguhkan.
+  if (!isAccountActive) {
+    if (isLoginPage) {
+      return NextResponse.next();
+    }
+
+    return NextResponse.redirect(
+      new URL("/login?reason=account-inactive", request.url),
+    );
+  }
+
+  // Batasi halaman login untuk pengguna yang sudah masuk.
   if (isLoginPage) {
-    return NextResponse.redirect(
-      new URL(roleHome[role], request.url)
-    );
+    if (role === "ADMIN" && mustChangePassword) {
+      return NextResponse.redirect(new URL(changePasswordPath, request.url));
+    }
+
+    return NextResponse.redirect(new URL(roleHome[role], request.url));
   }
 
-  // OWNER hanya boleh mengakses area OWNER.
+  // Admin wajib mengganti password sebelum mengakses dashboard.
+  if (role === "ADMIN" && mustChangePassword) {
+    if (!isChangePasswordPage) {
+      return NextResponse.redirect(new URL(changePasswordPath, request.url));
+    }
+
+    return NextResponse.next();
+  }
+
+  // Halaman ganti password hanya untuk Admin.
+  if (isChangePasswordPage) {
+    if (role !== "ADMIN") {
+      return NextResponse.redirect(new URL(roleHome[role], request.url));
+    }
+
+    return NextResponse.redirect(new URL(roleHome.ADMIN, request.url));
+  }
+
+  // Pembatasan akses berdasarkan role.
   if (isOwnerRoute && role !== "OWNER") {
-    return NextResponse.redirect(
-      new URL(roleHome[role], request.url)
-    );
+    return NextResponse.redirect(new URL(roleHome[role], request.url));
   }
 
-  // ADMIN hanya boleh mengakses area ADMIN.
   if (isAdminRoute && role !== "ADMIN") {
-    return NextResponse.redirect(
-      new URL(roleHome[role], request.url)
-    );
+    return NextResponse.redirect(new URL(roleHome[role], request.url));
   }
 
-  // CUSTOMER hanya boleh mengakses area CUSTOMER.
   if (isCustomerRoute && role !== "CUSTOMER") {
-    return NextResponse.redirect(
-      new URL(roleHome[role], request.url)
-    );
+    return NextResponse.redirect(new URL(roleHome[role], request.url));
   }
 
   return NextResponse.next();
@@ -63,6 +93,7 @@ export const proxy = auth((request) => {
 export const config = {
   matcher: [
     "/login",
+    "/change-password",
     "/owner/:path*",
     "/admin/:path*",
     "/account/:path*",

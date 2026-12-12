@@ -98,8 +98,9 @@ model User {
   roleId          BigInt     @map("role_id") @db.UnsignedBigInt
   name            String     @db.VarChar(100)
   email           String     @unique @db.VarChar(150)
-  passwordHash    String     @map("password_hash") @db.VarChar(255)
-  phone           String?    @db.VarChar(20)
+  passwordHash       String     @map("password_hash") @db.VarChar(255)
+  mustChangePassword Boolean    @default(false) @map("must_change_password")
+  phone              String?    @db.VarChar(20)
   status          UserStatus @default(ACTIVE)
   emailVerifiedAt DateTime?  @map("email_verified_at") @db.DateTime(3)
   createdAt       DateTime   @default(now()) @map("created_at") @db.DateTime(3)
