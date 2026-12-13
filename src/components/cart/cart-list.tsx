@@ -273,16 +273,14 @@ export function CartList({ items, subtotal }: CartListProps) {
         )}
 
         <Button
-          type="button"
-          disabled
+          nativeButton={false}
+          render={<Link href="/checkout" />}
+          disabled={hasUnavailableItem || isPending}
           className="mt-6 h-11 w-full rounded-xl"
         >
           Lanjut ke Pembayaran
+          <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
-
-        <p className="mt-3 text-center text-xs text-neutral-400">
-          Fitur checkout akan tersedia pada tahap berikutnya.
-        </p>
 
         <Button
           nativeButton={false}

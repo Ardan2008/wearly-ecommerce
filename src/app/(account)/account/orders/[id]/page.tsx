@@ -10,10 +10,14 @@ import {
   Clock,
   CheckCircle2,
   XCircle,
+  Info,
 } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth-guard";
+import { expireOverdueOrdersForCustomer } from "@/lib/services/orderExpirationService";
+
+import { PaymentProofUpload } from "@/components/checkout/payment-proof-upload";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -40,11 +44,21 @@ const orderStatusLabels: Record<string, string> = {
 
 const paymentStatusLabels: Record<string, string> = {
   UNPAID: "Belum Dibayar",
+  PENDING: "Menunggu Pembayaran",
   PENDING_VERIFICATION: "Menunggu Verifikasi",
   PAID: "Sudah Dibayar",
   REJECTED: "Pembayaran Ditolak",
+  FAILED: "Gagal",
   EXPIRED: "Kedaluwarsa",
   REFUNDED: "Dikembalikan",
+};
+
+const paymentMethodLabels: Record<string, string> = {
+  QRIS_SIMULATION: "QRIS (Simulasi)",
+  BANK_TRANSFER_SIMULATION: "Transfer Bank (Simulasi)",
+  E_WALLET_SIMULATION: "E-Wallet (Simulasi)",
+  SIMULATION: "Pembayaran Simulasi",
+  BANK_TRANSFER: "Transfer Bank",
 };
 
 const shipmentStatusLabels: Record<string, string> = {
@@ -77,16 +91,21 @@ export default async function OrderDetailPage({
   params,
 }: OrderDetailPageProps) {
   const session = await requireRole("CUSTOMER");
+  const customerId = BigInt(session.user.id);
   const { id } = await params;
 
   if (!/^[1-9]\d*$/.test(id)) {
     notFound();
   }
 
+  // Proses pesanan Customer yang sudah melewati batas pembayaran.
+  await expireOverdueOrdersForCustomer(customerId);
+
+  // Ambil detail pesanan setelah pemeriksaan kedaluwarsa.
   const order = await prisma.order.findFirst({
     where: {
       id: BigInt(id),
-      userId: BigInt(session.user.id),
+      userId: customerId,
     },
     include: {
       items: true,
@@ -104,6 +123,15 @@ export default async function OrderDetailPage({
   }
 
   const latestPayment = order.payments[0];
+  const now = new Date();
+
+  const canSimulatePayment =
+    latestPayment !== undefined &&
+    order.status === "PENDING_PAYMENT" &&
+    order.paymentDeadline > now &&
+    latestPayment.status === "UNPAID";
+
+  const paymentDeadlinePassed = order.paymentDeadline <= now;
 
   return (
     <main className="mx-auto min-h-[calc(100vh-4rem)] w-full max-w-4xl px-4 py-10 sm:px-6">
@@ -130,6 +158,7 @@ export default async function OrderDetailPage({
       </div>
 
       <div className="space-y-6">
+        {/* Informasi dan status pesanan */}
         <Card className="shadow-none">
           <CardHeader>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -174,6 +203,19 @@ export default async function OrderDetailPage({
                   </p>
                 </div>
               </div>
+            ) : order.status === "PROCESSING" ? (
+              <div className="flex gap-3 rounded-lg border p-4">
+                <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-green-600" />
+                <div>
+                  <p className="text-sm font-semibold">
+                    Pembayaran Berhasil
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Pembayaran telah berhasil disimulasikan. Pesanan
+                    sedang diproses oleh WEARLY.
+                  </p>
+                </div>
+              </div>
             ) : (
               <div className="flex gap-3 rounded-lg border p-4">
                 <Clock className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
@@ -190,6 +232,7 @@ export default async function OrderDetailPage({
           </CardContent>
         </Card>
 
+        {/* Produk pesanan */}
         <Card className="shadow-none">
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -250,6 +293,7 @@ export default async function OrderDetailPage({
           </CardContent>
         </Card>
 
+        {/* Alamat pengiriman */}
         <Card className="shadow-none">
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -275,6 +319,7 @@ export default async function OrderDetailPage({
           </CardContent>
         </Card>
 
+        {/* Informasi pembayaran */}
         <Card className="shadow-none">
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -287,13 +332,14 @@ export default async function OrderDetailPage({
 
           <CardContent>
             {latestPayment ? (
-              <div className="space-y-3 text-sm">
+              <div className="space-y-4 text-sm">
                 <div className="flex justify-between gap-4">
                   <span className="text-muted-foreground">
                     Metode Pembayaran
                   </span>
                   <span className="text-right font-medium">
-                    {latestPayment.paymentMethod}
+                    {paymentMethodLabels[latestPayment.paymentMethod] ??
+                      latestPayment.paymentMethod}
                   </span>
                 </div>
 
@@ -307,25 +353,14 @@ export default async function OrderDetailPage({
                   </span>
                 </div>
 
-                {latestPayment.bankName && (
-                  <div className="flex justify-between gap-4">
-                    <span className="text-muted-foreground">Bank</span>
-                    <span className="text-right font-medium">
-                      {latestPayment.bankName}
-                    </span>
-                  </div>
-                )}
-
-                {latestPayment.accountName && (
-                  <div className="flex justify-between gap-4">
-                    <span className="text-muted-foreground">
-                      Nama Pengirim
-                    </span>
-                    <span className="text-right font-medium">
-                      {latestPayment.accountName}
-                    </span>
-                  </div>
-                )}
+                <div className="flex justify-between gap-4">
+                  <span className="text-muted-foreground">
+                    Nominal Pembayaran
+                  </span>
+                  <span className="text-right font-semibold">
+                    {formatRupiah(Number(latestPayment.amount))}
+                  </span>
+                </div>
 
                 {latestPayment.paidAt && (
                   <div className="flex justify-between gap-4">
@@ -338,16 +373,47 @@ export default async function OrderDetailPage({
                   </div>
                 )}
 
-                {latestPayment.rejectionReason && (
-                  <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
-                    <p className="font-medium text-destructive">
-                      Alasan Penolakan
-                    </p>
-                    <p className="mt-1 text-muted-foreground">
-                      {latestPayment.rejectionReason}
+                {latestPayment.status === "PAID" && (
+                  <div className="flex gap-2 rounded-lg border border-green-600/20 bg-green-600/5 p-3">
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-green-600" />
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      Pembayaran simulasi berhasil. Tidak ada transaksi
+                      uang sungguhan.
                     </p>
                   </div>
                 )}
+
+                {canSimulatePayment && (
+                  <div className="mt-5 space-y-4 border-t pt-5">
+                    <div className="rounded-lg bg-muted/50 p-3">
+                      <p className="text-sm font-medium">
+                        Total yang harus dibayar
+                      </p>
+                      <p className="mt-1 text-lg font-bold">
+                        {formatRupiah(Number(order.grandTotal))}
+                      </p>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        Batas pembayaran:{" "}
+                        {formatDate(order.paymentDeadline)}
+                      </p>
+                    </div>
+
+                    <PaymentProofUpload
+                      orderId={order.id.toString()}
+                    />
+                  </div>
+                )}
+
+                {order.status === "PENDING_PAYMENT" &&
+                  paymentDeadlinePassed && (
+                    <div className="flex gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+                      <Info className="mt-0.5 size-4 shrink-0 text-destructive" />
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        Batas pembayaran telah berakhir. Pembayaran
+                        simulasi tidak tersedia untuk pesanan ini.
+                      </p>
+                    </div>
+                  )}
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">
@@ -357,6 +423,7 @@ export default async function OrderDetailPage({
           </CardContent>
         </Card>
 
+        {/* Informasi pengiriman */}
         {order.shipment && (
           <Card className="shadow-none">
             <CardHeader>
@@ -431,6 +498,7 @@ export default async function OrderDetailPage({
           </Card>
         )}
 
+        {/* Rincian pembayaran */}
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle className="text-base">

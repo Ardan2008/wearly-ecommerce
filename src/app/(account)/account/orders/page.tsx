@@ -4,6 +4,7 @@ import { ArrowLeft, PackageSearch } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth-guard";
+import { expireOverdueOrdersForCustomer } from "@/lib/services/orderExpirationService";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -42,10 +43,15 @@ function formatDate(date: Date) {
 
 export default async function OrdersPage() {
   const session = await requireRole("CUSTOMER");
+  const customerId = BigInt(session.user.id);
 
+  // Proses pesanan yang sudah melewati batas pembayaran.
+  await expireOverdueOrdersForCustomer(customerId);
+
+  // Ambil daftar pesanan setelah pemeriksaan kedaluwarsa.
   const orders = await prisma.order.findMany({
     where: {
-      userId: BigInt(session.user.id),
+      userId: customerId,
     },
     include: {
       items: true,

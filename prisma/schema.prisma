@@ -56,9 +56,11 @@ enum OrderStatus {
 
 enum PaymentStatus {
   UNPAID
+  PENDING
   PENDING_VERIFICATION
   PAID
   REJECTED
+  FAILED
   EXPIRED
   REFUNDED
 }
@@ -529,6 +531,14 @@ model Payment {
   proofImage      String?       @map("proof_image") @db.VarChar(255)
   status          PaymentStatus @default(UNPAID)
   rejectionReason String?       @map("rejection_reason") @db.Text
+  gateway                  String?   @db.VarChar(30)
+  gatewayOrderId           String?   @unique @map("gateway_order_id") @db.VarChar(50)
+  gatewayTransactionId     String?   @unique @map("gateway_transaction_id") @db.VarChar(100)
+  gatewayPaymentType       String?   @map("gateway_payment_type") @db.VarChar(50)
+  gatewayTransactionStatus String?   @map("gateway_transaction_status") @db.VarChar(50)
+  paymentUrl               String?   @map("payment_url") @db.VarChar(1000)
+  paymentToken             String?   @map("payment_token") @db.VarChar(255)
+  expiresAt                DateTime? @map("expires_at") @db.DateTime(3)
   paidAt          DateTime?     @map("paid_at") @db.DateTime(3)
   verifiedAt      DateTime?     @map("verified_at") @db.DateTime(3)
   createdAt       DateTime      @default(now()) @map("created_at") @db.DateTime(3)

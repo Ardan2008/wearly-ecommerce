@@ -1,12 +1,17 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+
 import { cloudinary } from "@/lib/cloudinary";
+import { prisma } from "@/lib/prisma";
 import { requireAnyRole } from "@/lib/auth-guard";
 
 export const runtime = "nodejs";
 
+const ALLOWED_FORMATS = "jpg,jpeg,png,webp";
+
 export async function GET(request: Request) {
   try {
-    const { role } = await requireAnyRole([
+    const { session, role } = await requireAnyRole([
       "OWNER",
       "ADMIN",
       "CUSTOMER",
@@ -23,17 +28,78 @@ export async function GET(request: Request) {
       );
     }
 
-    const type = new URL(request.url).searchParams.get("type");
+    const { searchParams } = new URL(request.url);
+    const type = searchParams.get("type");
+
+    const timestamp = Math.floor(Date.now() / 1000);
 
     let folder: string;
-    let allowedFormats: string;
+    let publicId: string | undefined;
 
-    if (type === "payment-proof" && role === "CUSTOMER") {
-      folder = "wearly/payment-proofs";
-      allowedFormats = "jpg,jpeg,png,webp";
-    } else if (type === "product" && (role === "OWNER" || role === "ADMIN")) {
+    if (type === "product" && (role === "OWNER" || role === "ADMIN")) {
       folder = "wearly/products";
-      allowedFormats = "jpg,jpeg,png,webp";
+    } else if (type === "payment-proof" && role === "CUSTOMER") {
+      const orderId = searchParams.get("orderId");
+      const customerId = session.user.id;
+
+      if (
+        !orderId ||
+        !/^[1-9]\d*$/.test(orderId) ||
+        !/^[1-9]\d*$/.test(customerId)
+      ) {
+        return NextResponse.json(
+          { message: "Data pesanan tidak valid." },
+          { status: 400 }
+        );
+      }
+
+      const order = await prisma.order.findFirst({
+        where: {
+          id: BigInt(orderId),
+          userId: BigInt(customerId),
+        },
+        include: {
+          payments: {
+            orderBy: {
+              createdAt: "desc",
+            },
+            take: 1,
+          },
+        },
+      });
+
+      if (!order) {
+        return NextResponse.json(
+          { message: "Pesanan tidak ditemukan." },
+          { status: 404 }
+        );
+      }
+
+      if (
+        order.status !== "PENDING_PAYMENT" ||
+        order.paymentDeadline <= new Date()
+      ) {
+        return NextResponse.json(
+          { message: "Pesanan tidak dapat menerima pembayaran." },
+          { status: 409 }
+        );
+      }
+
+      const latestPayment = order.payments[0];
+
+      if (
+        latestPayment &&
+        latestPayment.status !== "UNPAID" &&
+        latestPayment.status !== "REJECTED"
+      ) {
+        return NextResponse.json(
+          { message: "Bukti pembayaran tidak dapat diunggah saat ini." },
+          { status: 409 }
+        );
+      }
+
+      folder = `wearly/payment-proofs/${customerId}/${orderId}`;
+      publicId = `proof-${randomUUID()}`;
     } else {
       return NextResponse.json(
         { message: "Jenis upload tidak diizinkan." },
@@ -41,14 +107,18 @@ export async function GET(request: Request) {
       );
     }
 
-    const timestamp = Math.floor(Date.now() / 1000);
+    const signatureParams: Record<string, string | number> = {
+      timestamp,
+      folder,
+      allowed_formats: ALLOWED_FORMATS,
+    };
+
+    if (publicId) {
+      signatureParams.public_id = publicId;
+    }
 
     const signature = cloudinary.utils.api_sign_request(
-      {
-        timestamp,
-        folder,
-        allowed_formats: allowedFormats,
-      },
+      signatureParams,
       apiSecret
     );
 
@@ -58,7 +128,8 @@ export async function GET(request: Request) {
       signature,
       cloudName,
       apiKey,
-      allowedFormats,
+      allowedFormats: ALLOWED_FORMATS,
+      ...(publicId ? { publicId } : {}),
     });
   } catch (error) {
     console.error("Cloudinary signature error:", error);
