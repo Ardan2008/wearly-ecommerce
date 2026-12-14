@@ -1,5 +1,4 @@
 import {
-  ArrowUpRight,
   ClipboardList,
   Package,
   ShoppingBag,
@@ -11,33 +10,81 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 
-const statistics = [
-  {
-    title: "Total Penjualan",
-    description: "Akumulasi penjualan WEARLY",
-    icon: ShoppingBag,
-  },
-  {
-    title: "Total Pesanan",
-    description: "Seluruh pesanan pelanggan",
-    icon: ClipboardList,
-  },
-  {
-    title: "Total Produk",
-    description: "Produk yang tersedia di toko",
-    icon: Package,
-  },
-  {
-    title: "Total Pelanggan",
-    description: "Jumlah akun pelanggan",
-    icon: Users,
-  },
-];
+import { RecentOrders } from "@/components/dashboard/recent-orders";
+import { requireRole } from "@/lib/auth-guard";
+import { prisma } from "@/lib/prisma";
 
-export default function OwnerDashboardPage() {
+export default async function OwnerDashboardPage() {
+  await requireRole("OWNER");
+
+  const [
+    totalSales,
+    totalOrders,
+    totalProducts,
+    totalCustomers,
+  ] = await Promise.all([
+    prisma.payment.aggregate({
+      where: {
+        status: "PAID",
+      },
+      _sum: {
+        amount: true,
+      },
+    }),
+
+    prisma.order.count(),
+
+    prisma.product.count({
+      where: {
+        status: "ACTIVE",
+      },
+    }),
+
+    prisma.user.count({
+      where: {
+        status: "ACTIVE",
+        role: {
+          is: {
+            name: "CUSTOMER",
+          },
+        },
+      },
+    }),
+  ]);
+
+  const statistics = [
+    {
+      title: "Total Penjualan",
+      value: new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0,
+      }).format(Number(totalSales._sum.amount ?? 0)),
+      description: "Total pembayaran berhasil",
+      icon: ShoppingBag,
+    },
+    {
+      title: "Total Pesanan",
+      value: totalOrders.toLocaleString("id-ID"),
+      description: "Seluruh pesanan pelanggan",
+      icon: ClipboardList,
+    },
+    {
+      title: "Total Produk",
+      value: totalProducts.toLocaleString("id-ID"),
+      description: "Produk dengan status aktif",
+      icon: Package,
+    },
+    {
+      title: "Total Pelanggan",
+      value: totalCustomers.toLocaleString("id-ID"),
+      description: "Akun pelanggan aktif",
+      icon: Users,
+    },
+  ];
+
   return (
     <div className="mx-auto max-w-7xl space-y-8">
       {/* Page Header */}
@@ -69,6 +116,7 @@ export default function OwnerDashboardPage() {
               <Card key={item.title} className="gap-4">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0">
                   <CardDescription>{item.title}</CardDescription>
+
                   <div className="flex size-9 items-center justify-center rounded-lg bg-muted">
                     <Icon className="size-4 text-muted-foreground" />
                   </div>
@@ -76,8 +124,9 @@ export default function OwnerDashboardPage() {
 
                 <CardContent className="space-y-1">
                   <p className="text-2xl font-semibold tracking-tight">
-                    —
+                    {item.value}
                   </p>
+
                   <p className="text-xs text-muted-foreground">
                     {item.description}
                   </p>
@@ -88,40 +137,19 @@ export default function OwnerDashboardPage() {
         </div>
       </section>
 
-      {/* Activity Summary */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between gap-3">
-            <div className="space-y-1">
-              <CardTitle>Ringkasan Aktivitas</CardTitle>
-              <CardDescription>
-                Informasi aktivitas terbaru pada website WEARLY.
-              </CardDescription>
-            </div>
+      {/* Recent Activity */}
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-base font-semibold">
+            Ringkasan Aktivitas
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Informasi aktivitas terbaru pada website WEARLY.
+          </p>
+        </div>
 
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
-              <ArrowUpRight className="size-4 text-muted-foreground" />
-            </div>
-          </div>
-        </CardHeader>
-
-        <CardContent>
-          <div className="flex min-h-40 flex-col items-center justify-center rounded-lg border border-dashed px-5 py-8 text-center">
-            <div className="mb-3 flex size-11 items-center justify-center rounded-full bg-muted">
-              <ClipboardList className="size-5 text-muted-foreground" />
-            </div>
-
-            <p className="text-sm font-medium">
-              Belum ada data aktivitas
-            </p>
-
-            <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-              Aktivitas pesanan dan penjualan akan ditampilkan setelah
-              modul terkait terintegrasi.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+        <RecentOrders basePath="/owner" limit={5} />
+      </section>
     </div>
   );
 }

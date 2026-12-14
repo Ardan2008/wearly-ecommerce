@@ -2,7 +2,6 @@ import {
   AlertTriangle,
   ClipboardList,
   CreditCard,
-  Package,
   ShoppingBag,
 } from "lucide-react";
 
@@ -11,33 +10,107 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 
-const statistics = [
-  {
-    title: "Pesanan Baru",
-    description: "Pesanan yang baru masuk",
-    icon: ShoppingBag,
-  },
-  {
-    title: "Menunggu Pembayaran",
-    description: "Pesanan belum dibayar",
-    icon: CreditCard,
-  },
-  {
-    title: "Perlu Diproses",
-    description: "Pesanan yang perlu ditangani",
-    icon: ClipboardList,
-  },
-  {
-    title: "Stok Menipis",
-    description: "Produk dengan stok rendah",
-    icon: AlertTriangle,
-  },
-];
+import { RecentOrders } from "@/components/dashboard/recent-orders";
+import { requireRole } from "@/lib/auth-guard";
+import { prisma } from "@/lib/prisma";
 
-export default function AdminDashboardPage() {
+function getTodayRangeWIB() {
+  const now = new Date();
+
+  const jakartaDate = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+
+  const [year, month, day] = jakartaDate.split("-").map(Number);
+
+  const start = new Date(
+    Date.UTC(year, month - 1, day) - 7 * 60 * 60 * 1000,
+  );
+
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+
+  return { start, end };
+}
+
+export default async function AdminDashboardPage() {
+  await requireRole("ADMIN");
+
+  const { start, end } = getTodayRangeWIB();
+
+  const [
+    newOrders,
+    pendingPayments,
+    ordersToProcess,
+    lowStockVariants,
+  ] = await Promise.all([
+    prisma.order.count({
+      where: {
+        createdAt: {
+          gte: start,
+          lt: end,
+        },
+      },
+    }),
+
+    prisma.order.count({
+      where: {
+        status: "PENDING_PAYMENT",
+      },
+    }),
+
+    prisma.order.count({
+      where: {
+        status: "PROCESSING",
+      },
+    }),
+
+    prisma.productVariant.count({
+      where: {
+        isActive: true,
+        stockQuantity: {
+          lte: 5,
+        },
+        product: {
+          is: {
+            status: "ACTIVE",
+          },
+        },
+      },
+    }),
+  ]);
+
+  const statistics = [
+    {
+      title: "Pesanan Baru",
+      value: newOrders,
+      description: "Pesanan masuk hari ini",
+      icon: ShoppingBag,
+    },
+    {
+      title: "Menunggu Pembayaran",
+      value: pendingPayments,
+      description: "Pesanan belum dibayar",
+      icon: CreditCard,
+    },
+    {
+      title: "Perlu Diproses",
+      value: ordersToProcess,
+      description: "Pesanan berstatus diproses",
+      icon: ClipboardList,
+    },
+    {
+      title: "Stok Menipis",
+      value: lowStockVariants,
+      description: "Varian aktif dengan stok ≤ 5",
+      icon: AlertTriangle,
+    },
+  ];
+
   return (
     <div className="mx-auto max-w-7xl space-y-8">
       {/* Page Header */}
@@ -77,8 +150,9 @@ export default function AdminDashboardPage() {
 
                 <CardContent className="space-y-1">
                   <p className="text-2xl font-semibold tracking-tight">
-                    —
+                    {item.value.toLocaleString("id-ID")}
                   </p>
+
                   <p className="text-xs text-muted-foreground">
                     {item.description}
                   </p>
@@ -90,39 +164,18 @@ export default function AdminDashboardPage() {
       </section>
 
       {/* Latest Orders */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
-              <Package className="size-4 text-muted-foreground" />
-            </div>
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-base font-semibold">
+            Aktivitas Pesanan
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Pantau pesanan terbaru dari pelanggan WEARLY.
+          </p>
+        </div>
 
-            <div className="space-y-1">
-              <CardTitle>Pesanan Terbaru</CardTitle>
-              <CardDescription>
-                Daftar pesanan terbaru dari pelanggan WEARLY.
-              </CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-
-        <CardContent>
-          <div className="flex min-h-40 flex-col items-center justify-center rounded-lg border border-dashed px-5 py-8 text-center">
-            <div className="mb-3 flex size-11 items-center justify-center rounded-full bg-muted">
-              <ClipboardList className="size-5 text-muted-foreground" />
-            </div>
-
-            <p className="text-sm font-medium">
-              Belum ada data pesanan
-            </p>
-
-            <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-              Daftar pesanan terbaru akan ditampilkan setelah modul
-              pemesanan terintegrasi.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+        <RecentOrders basePath="/admin" limit={5} />
+      </section>
     </div>
   );
 }
