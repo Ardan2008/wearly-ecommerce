@@ -15,6 +15,7 @@ import {
 
 import { prisma } from "@/lib/prisma";
 import { OrderCancelButton } from "./order-cancel-button";
+import { ShipmentActions } from "./shipment-actions";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -185,9 +186,7 @@ export async function OrderDetailPage({
       {/* Order Information */}
       <Card className="shadow-none">
         <CardHeader>
-          <CardTitle className="text-base">
-            {order.orderNumber}
-          </CardTitle>
+          <CardTitle className="text-base">{order.orderNumber}</CardTitle>
           <CardDescription>
             Created on {formatDate(order.createdAt)}
           </CardDescription>
@@ -209,7 +208,9 @@ export async function OrderDetailPage({
           {order.status === "DELIVERED" && (
             <div className="flex gap-3 rounded-lg border p-4">
               <CheckCircle2 className="size-5 shrink-0 text-green-600" />
-              <p className="text-sm font-medium">Order completed successfully.</p>
+              <p className="text-sm font-medium">
+                Order completed successfully.
+              </p>
             </div>
           )}
 
@@ -483,6 +484,16 @@ export async function OrderDetailPage({
                 </span>
               </div>
             )}
+
+            <div className="border-t pt-4">
+              <ShipmentActions
+                orderId={order.id.toString()}
+                orderStatus={order.status}
+                paymentStatus={latestPayment?.status}
+                shipmentStatus={order.shipment.status}
+                trackingNumber={order.shipment.trackingNumber}
+              />
+            </div>
           </CardContent>
         </Card>
       )}
