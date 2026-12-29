@@ -400,6 +400,7 @@ export default async function OrderDetailPage({
 
                     <PaymentProofUpload
                       orderId={order.id.toString()}
+                      initialPaymentMethod={latestPayment.paymentMethod}
                     />
                   </div>
                 )}

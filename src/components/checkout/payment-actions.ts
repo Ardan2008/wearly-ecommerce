@@ -25,6 +25,125 @@ const ALLOWED_PAYMENT_METHODS: PaymentMethod[] = [
   "E_WALLET_SIMULATION",
 ];
 
+export async function selectPaymentMethodAction(input: {
+  orderId: string;
+  paymentMethod: PaymentMethod;
+}): Promise<ActionResult> {
+  try {
+    const session = await auth();
+    const customerId = session?.user?.id;
+
+    if (!customerId || !/^[1-9]\d*$/.test(customerId)) {
+      return {
+        success: false,
+        message: "Silakan login terlebih dahulu.",
+      };
+    }
+
+    if (
+      !input ||
+      typeof input.orderId !== "string" ||
+      !/^[1-9]\d*$/.test(input.orderId) ||
+      !ALLOWED_PAYMENT_METHODS.includes(input.paymentMethod)
+    ) {
+      return {
+        success: false,
+        message: "Data pembayaran tidak valid.",
+      };
+    }
+
+    const userId = BigInt(customerId);
+    const orderId = BigInt(input.orderId);
+    const now = new Date();
+
+    await prisma.$transaction(async (tx) => {
+      const customer = await tx.user.findFirst({
+        where: {
+          id: userId,
+          status: "ACTIVE",
+          role: {
+            is: {
+              name: "CUSTOMER",
+            },
+          },
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      if (!customer) {
+        throw new Error("Akun Customer tidak aktif atau tidak ditemukan.");
+      }
+
+      const order = await tx.order.findFirst({
+        where: {
+          id: orderId,
+          userId,
+          status: "PENDING_PAYMENT",
+          paymentDeadline: {
+            gt: now,
+          },
+        },
+        include: {
+          payments: {
+            orderBy: {
+              createdAt: "desc",
+            },
+            take: 1,
+          },
+        },
+      });
+
+      if (!order) {
+        throw new Error(
+          "Pesanan tidak ditemukan, sudah diproses, atau batas pembayaran telah berakhir.",
+        );
+      }
+
+      const payment = order.payments[0];
+
+      if (!payment || payment.status !== "UNPAID") {
+        throw new Error("Metode pembayaran tidak dapat diubah saat ini.");
+      }
+
+      const paymentUpdate = await tx.payment.updateMany({
+        where: {
+          id: payment.id,
+          orderId: order.id,
+          status: "UNPAID",
+        },
+        data: {
+          paymentMethod: input.paymentMethod,
+        },
+      });
+
+      if (paymentUpdate.count !== 1) {
+        throw new Error(
+          "Status pembayaran berubah. Silakan muat ulang halaman.",
+        );
+      }
+    });
+
+    revalidatePath(`/account/orders/${input.orderId}`);
+
+    return {
+      success: true,
+      message: "Metode pembayaran berhasil diperbarui.",
+    };
+  } catch (error) {
+    console.error("Select payment method error:", error);
+
+    return {
+      success: false,
+      message:
+        error instanceof Error
+          ? error.message
+          : "Terjadi kesalahan saat memilih metode pembayaran.",
+    };
+  }
+}
+
 /**
  * Memproses pembayaran simulasi Customer.
  * Tidak ada transaksi uang sungguhan.
@@ -138,9 +257,7 @@ export async function simulatePaymentAction(input: {
       });
 
       if (orderUpdate.count !== 1) {
-        throw new Error(
-          "Pesanan sudah berubah. Silakan muat ulang halaman.",
-        );
+        throw new Error("Pesanan sudah berubah. Silakan muat ulang halaman.");
       }
 
       const paymentUpdate = await tx.payment.updateMany({
@@ -161,6 +278,18 @@ export async function simulatePaymentAction(input: {
           "Pembayaran sudah diproses. Silakan muat ulang halaman.",
         );
       }
+
+      // Konfirmasi penggunaan voucher setelah pembayaran berhasil.
+      await tx.voucherUsage.updateMany({
+        where: {
+          orderId: order.id,
+          status: "RESERVED",
+        },
+        data: {
+          status: "CONFIRMED",
+          confirmedAt: now,
+        },
+      });
     });
 
     revalidatePath(`/account/orders/${input.orderId}`);
@@ -203,10 +332,7 @@ export async function cancelOrderAction(
       };
     }
 
-    if (
-      typeof orderIdInput !== "string" ||
-      !/^[1-9]\d*$/.test(orderIdInput)
-    ) {
+    if (typeof orderIdInput !== "string" || !/^[1-9]\d*$/.test(orderIdInput)) {
       return {
         success: false,
         message: "Data pesanan tidak valid.",
@@ -296,9 +422,7 @@ export async function cancelOrderAction(
       });
 
       if (orderUpdate.count !== 1) {
-        throw new Error(
-          "Pesanan sudah berubah. Silakan muat ulang halaman.",
-        );
+        throw new Error("Pesanan sudah berubah. Silakan muat ulang halaman.");
       }
 
       // Tandai pembayaran sebagai gagal karena pesanan dibatalkan.

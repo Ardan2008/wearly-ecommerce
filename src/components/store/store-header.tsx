@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { auth, signOut } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import Image from "next/image";
 import {
   LogOut,
   Menu,
   ShoppingCart,
-  Store,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ type StoreHeaderProps = {
 const navigation = [
   { label: "Beranda", href: "/" },
   { label: "Produk", href: "/products" },
+  { label: "Vouchers", href: "/vouchers" },
   { label: "Akun Saya", href: "/account" },
 ];
 
@@ -33,7 +34,9 @@ async function handleSignOut() {
   await signOut({ redirectTo: "/login" });
 }
 
-export async function StoreHeader({ name: fallbackName }: StoreHeaderProps) {
+export async function StoreHeader({
+  name: fallbackName,
+}: StoreHeaderProps) {
   const session = await auth();
 
   const name = session?.user?.name ?? fallbackName;
@@ -72,9 +75,13 @@ export async function StoreHeader({ name: fallbackName }: StoreHeaderProps) {
           className="flex shrink-0 items-center gap-2.5"
           aria-label="WEARLY Beranda"
         >
-          <div className="flex size-8 items-center justify-center rounded-lg bg-foreground text-background">
-            <Store className="size-4" />
-          </div>
+          <Image
+            src="/favicon.ico"
+            alt=""
+            width={32}
+            height={32}
+            className="size-8 object-contain"
+          />
 
           <span className="text-xl font-bold tracking-[0.2em]">
             WEARLY
@@ -155,7 +162,13 @@ export async function StoreHeader({ name: fallbackName }: StoreHeaderProps) {
             <SheetContent side="right" className="w-72">
               <SheetHeader>
                 <SheetTitle className="flex items-center gap-2 text-left tracking-[0.2em]">
-                  <Store className="size-5" />
+                  <Image
+                    src="/favicon.ico"
+                    alt=""
+                    width={24}
+                    height={24}
+                    className="size-6 object-contain"
+                  />
                   WEARLY
                 </SheetTitle>
 

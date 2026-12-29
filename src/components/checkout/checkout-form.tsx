@@ -3,10 +3,23 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { MapPin, Truck, Package, ShoppingBag } from "lucide-react";
+import { MapPin, Truck, Package, ShoppingBag, Ticket } from "lucide-react";
 import { toast } from "sonner";
 
-import { createOrderAction } from "./checkout-actions";
+import type { CustomerVoucher } from "@/lib/customer-voucher-types";
+import { VoucherCard } from "@/components/vouchers/voucher-card";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+
+import {
+  createOrderAction,
+  validateVoucherAction,
+} from "./checkout-actions";
 
 type CheckoutAddress = {
   id: string;
@@ -49,6 +62,13 @@ type CheckoutFormProps = {
   addresses: CheckoutAddress[];
   shippingOptions: CheckoutShippingOption[];
   items: CheckoutItem[];
+  availableVouchers: CustomerVoucher[];
+};
+
+type AppliedVoucher = {
+  code: string;
+  name: string;
+  discountAmount: number;
 };
 
 const formatRupiah = (value: number) =>
@@ -62,9 +82,12 @@ export function CheckoutForm({
   addresses,
   shippingOptions,
   items,
+  availableVouchers,
 }: CheckoutFormProps) {
   const router = useRouter();
+
   const [isPending, startTransition] = useTransition();
+  const [isVoucherPending, startVoucherTransition] = useTransition();
 
   const [selectedAddressId, setSelectedAddressId] = useState(
     () =>
@@ -76,6 +99,11 @@ export function CheckoutForm({
   const [selectedShippingId, setSelectedShippingId] = useState(
     () => shippingOptions[0]?.id ?? "",
   );
+
+  const [voucherCode, setVoucherCode] = useState("");
+  const [appliedVoucher, setAppliedVoucher] =
+    useState<AppliedVoucher | null>(null);
+  const [showVoucherPicker, setShowVoucherPicker] = useState(false);
 
   const subtotal = useMemo(
     () =>
@@ -91,7 +119,12 @@ export function CheckoutForm({
   );
 
   const shippingCost = selectedShipping?.shippingCost ?? 0;
-  const grandTotal = subtotal + shippingCost;
+  const voucherDiscount = appliedVoucher?.discountAmount ?? 0;
+
+  const grandTotal = Math.max(
+    0,
+    subtotal - voucherDiscount + shippingCost,
+  );
 
   const selectedAddress = addresses.find(
     (address) => address.id === selectedAddressId,
@@ -110,6 +143,66 @@ export function CheckoutForm({
     Boolean(selectedShippingId) &&
     !hasUnavailableItems;
 
+  function applyVoucherCode(code: string) {
+    startVoucherTransition(async () => {
+      try {
+        const result = await validateVoucherAction(code);
+
+        if (!result.success) {
+          setAppliedVoucher(null);
+          toast.error(result.message);
+          return;
+        }
+
+        setAppliedVoucher({
+          code: result.code,
+          name: result.name,
+          discountAmount: result.discountAmount,
+        });
+
+        setVoucherCode(result.code);
+
+        toast.success("Voucher berhasil diterapkan.");
+      } catch {
+        setAppliedVoucher(null);
+        toast.error("Terjadi kesalahan saat memvalidasi voucher.");
+      }
+    });
+  }
+
+  function handleApplyVoucher() {
+    console.log("APPLY VOUCHER CLICKED:", voucherCode);
+
+    if (!voucherCode.trim()) {
+      toast.error("Masukkan kode voucher terlebih dahulu.");
+      return;
+    }
+
+    if (isVoucherPending || isPending) {
+      return;
+    }
+
+    applyVoucherCode(voucherCode);
+  }
+
+  function handleSelectVoucher(code: string) {
+    if (isVoucherPending || isPending) {
+      return;
+    }
+
+    setVoucherCode(code);
+    setAppliedVoucher(null);
+    setShowVoucherPicker(false);
+
+    applyVoucherCode(code);
+  }
+
+  function handleRemoveVoucher() {
+    setAppliedVoucher(null);
+    setVoucherCode("");
+    toast.success("Voucher berhasil dihapus.");
+  }
+
   function handleCheckout() {
     if (!selectedAddressId) {
       toast.error("Silakan pilih alamat pengiriman.");
@@ -121,7 +214,7 @@ export function CheckoutForm({
       return;
     }
 
-    if (!canCheckout || isPending) {
+    if (!canCheckout || isPending || isVoucherPending) {
       return;
     }
 
@@ -130,6 +223,7 @@ export function CheckoutForm({
         const result = await createOrderAction({
           addressId: selectedAddressId,
           shippingOptionId: selectedShippingId,
+          voucherCode: appliedVoucher?.code,
         });
 
         if (!result.success) {
@@ -361,6 +455,95 @@ export function CheckoutForm({
           Ringkasan Pembayaran
         </h2>
 
+        {/* Voucher */}
+        <div className="mt-5 rounded-lg border p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">
+              Voucher Discount
+            </h3>
+
+            <button
+              type="button"
+              onClick={() => setShowVoucherPicker(true)}
+              disabled={isPending || isVoucherPending}
+              className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline disabled:opacity-50"
+            >
+              <Ticket className="size-3.5" />
+              View Available Vouchers
+            </button>
+          </div>
+
+          {appliedVoucher ? (
+            <div className="mt-3 space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-medium">
+                    {appliedVoucher.code}
+                  </p>
+
+                  <p className="text-xs text-muted-foreground">
+                    {appliedVoucher.name}
+                  </p>
+                </div>
+
+                <span className="shrink-0 text-sm font-semibold text-green-600">
+                  -{formatRupiah(appliedVoucher.discountAmount)}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleRemoveVoucher}
+                disabled={isPending || isVoucherPending}
+                className="text-sm font-medium text-destructive underline underline-offset-4 disabled:opacity-50"
+              >
+                Remove Voucher
+              </button>
+            </div>
+          ) : (
+            <div className="mt-3 space-y-3">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={voucherCode}
+                  onChange={(event) => {
+                    setVoucherCode(event.target.value);
+                    setAppliedVoucher(null);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      handleApplyVoucher();
+                    }
+                  }}
+                  placeholder="Enter voucher code"
+                  maxLength={50}
+                  disabled={isVoucherPending || isPending}
+                  className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 text-sm uppercase outline-none transition-colors focus:border-primary disabled:opacity-50"
+                />
+
+                <button
+                  type="button"
+                  onClick={handleApplyVoucher}
+                  disabled={
+                    !voucherCode.trim() ||
+                    isVoucherPending ||
+                    isPending
+                  }
+                  className="rounded-lg bg-secondary px-4 text-sm font-medium transition-colors hover:bg-secondary/80 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isVoucherPending ? "Checking..." : "Apply"}
+                </button>
+              </div>
+
+              <p className="text-xs text-muted-foreground">
+                Enter a valid voucher code to get a discount.
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Rincian Pembayaran */}
         <div className="mt-5 space-y-3 text-sm">
           <div className="flex justify-between gap-3">
             <span className="text-muted-foreground">
@@ -381,6 +564,18 @@ export function CheckoutForm({
               {formatRupiah(shippingCost)}
             </span>
           </div>
+
+          {appliedVoucher && (
+            <div className="flex justify-between gap-3">
+              <span className="text-muted-foreground">
+                Voucher Discount
+              </span>
+
+              <span className="font-medium text-green-600">
+                -{formatRupiah(voucherDiscount)}
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="my-5 border-t" />
@@ -398,7 +593,11 @@ export function CheckoutForm({
         <button
           type="button"
           onClick={handleCheckout}
-          disabled={!canCheckout || isPending}
+          disabled={
+            !canCheckout ||
+            isPending ||
+            isVoucherPending
+          }
           className="mt-6 w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isPending
@@ -422,6 +621,50 @@ export function CheckoutForm({
           </p>
         )}
       </aside>
+
+      <Sheet
+        open={showVoucherPicker}
+        onOpenChange={setShowVoucherPicker}
+      >
+        <SheetContent
+          side="right"
+          className="w-full gap-0 overflow-y-auto p-0 sm:max-w-lg"
+        >
+          <SheetHeader className="border-b p-5 pr-12">
+            <SheetTitle>Available Vouchers</SheetTitle>
+            <SheetDescription>
+              Select a voucher to apply it to your order.
+            </SheetDescription>
+          </SheetHeader>
+
+          <div className="space-y-4 p-5">
+            {availableVouchers.length === 0 ? (
+              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed py-16 text-center">
+                <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-muted">
+                  <Ticket className="size-6 text-muted-foreground" />
+                </div>
+
+                <p className="font-medium">No Vouchers Available</p>
+
+                <p className="mt-1 max-w-xs text-sm text-muted-foreground">
+                  There are no active vouchers you can use right now.
+                </p>
+              </div>
+            ) : (
+              availableVouchers.map((voucher) => (
+                <VoucherCard
+                  key={voucher.code}
+                  voucher={voucher}
+                  showCopy={false}
+                  onSelect={handleSelectVoucher}
+                  isSelected={appliedVoucher?.code === voucher.code}
+                  isSelecting={isVoucherPending}
+                />
+              ))
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

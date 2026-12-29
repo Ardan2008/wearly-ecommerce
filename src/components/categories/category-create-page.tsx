@@ -23,6 +23,7 @@ export function CategoryCreatePage({
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <div>
         <Button
+          nativeButton={false}
           render={<Link href={basePath} />}
           variant="ghost"
           size="sm"

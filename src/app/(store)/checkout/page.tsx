@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth-guard";
+import { getAvailableVouchers } from "@/lib/customer-vouchers";
 import { CheckoutForm } from "@/components/checkout/checkout-form";
 
 export default async function CheckoutPage() {
@@ -104,6 +105,16 @@ export default async function CheckoutPage() {
     estimatedDelivery: option.estimatedDelivery,
   }));
 
+  const subtotal = checkoutItems.reduce(
+    (total, item) => total + item.price * item.quantity,
+    0,
+  );
+
+  const availableVouchers = await getAvailableVouchers({
+    customerId: userId,
+    subtotal,
+  });
+
   return (
     <main className="mx-auto min-h-screen max-w-7xl px-6 py-10 sm:py-12">
       <div className="mb-8">
@@ -118,6 +129,7 @@ export default async function CheckoutPage() {
         addresses={checkoutAddresses}
         shippingOptions={checkoutShippingOptions}
         items={checkoutItems}
+        availableVouchers={availableVouchers}
       />
     </main>
   );

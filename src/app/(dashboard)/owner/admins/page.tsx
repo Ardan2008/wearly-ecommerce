@@ -59,7 +59,10 @@ export default async function AdminManagementPage() {
           </p>
         </div>
 
-        <Button render={<Link href="/owner/admins/new" />}>
+        <Button
+          nativeButton={false}
+          render={<Link href="/owner/admins/new" />}
+        >
           <Plus className="size-4" />
           Tambah Admin
         </Button>
@@ -122,6 +125,7 @@ export default async function AdminManagementPage() {
 
             <Button
               className="mt-5"
+              nativeButton={false}
               render={<Link href="/owner/admins/new" />}
             >
               <Plus className="size-4" />

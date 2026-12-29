@@ -14,12 +14,14 @@ import {
 import { toast } from "sonner";
 
 import {
+  selectPaymentMethodAction,
   simulatePaymentAction,
   cancelOrderAction,
 } from "./payment-actions";
 
 type PaymentProofUploadProps = {
   orderId: string;
+  initialPaymentMethod?: string;
 };
 
 const PAYMENT_METHODS = [
@@ -45,15 +47,59 @@ const PAYMENT_METHODS = [
 
 type PaymentMethod = (typeof PAYMENT_METHODS)[number]["value"];
 
+function normalizePaymentMethod(value?: string): PaymentMethod {
+  if (
+    value === "QRIS_SIMULATION" ||
+    value === "BANK_TRANSFER_SIMULATION" ||
+    value === "E_WALLET_SIMULATION"
+  ) {
+    return value;
+  }
+
+  return "BANK_TRANSFER_SIMULATION";
+}
+
 export function PaymentProofUpload({
   orderId,
+  initialPaymentMethod,
 }: PaymentProofUploadProps) {
   const router = useRouter();
 
-  const [paymentMethod, setPaymentMethod] =
-    useState<PaymentMethod>("QRIS_SIMULATION");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(() =>
+    normalizePaymentMethod(initialPaymentMethod),
+  );
 
   const [isPending, startTransition] = useTransition();
+  const [isSelectingMethod, startSelectMethodTransition] = useTransition();
+
+  function handleSelectMethod(method: PaymentMethod) {
+    if (isPending || isSelectingMethod || method === paymentMethod) {
+      return;
+    }
+
+    const previousMethod = paymentMethod;
+    setPaymentMethod(method);
+
+    startSelectMethodTransition(async () => {
+      try {
+        const result = await selectPaymentMethodAction({
+          orderId,
+          paymentMethod: method,
+        });
+
+        if (!result.success) {
+          setPaymentMethod(previousMethod);
+          toast.error(result.message);
+          return;
+        }
+
+        router.refresh();
+      } catch {
+        setPaymentMethod(previousMethod);
+        toast.error("Terjadi kesalahan saat memilih metode pembayaran.");
+      }
+    });
+  }
 
   function handlePayment() {
     startTransition(async () => {
@@ -122,8 +168,8 @@ export function PaymentProofUpload({
             <button
               key={method.value}
               type="button"
-              disabled={isPending}
-              onClick={() => setPaymentMethod(method.value)}
+              disabled={isPending || isSelectingMethod}
+              onClick={() => handleSelectMethod(method.value)}
               className={`flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors ${
                 isSelected
                   ? "border-primary bg-primary/5"
@@ -160,7 +206,7 @@ export function PaymentProofUpload({
 
       <button
         type="button"
-        disabled={isPending}
+        disabled={isPending || isSelectingMethod}
         onClick={handlePayment}
         className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
       >
@@ -180,7 +226,7 @@ export function PaymentProofUpload({
       <div className="border-t pt-4">
         <button
           type="button"
-          disabled={isPending}
+          disabled={isPending || isSelectingMethod}
           onClick={handleCancelOrder}
           className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-destructive/30 px-4 py-2.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/5 disabled:cursor-not-allowed disabled:opacity-50"
         >

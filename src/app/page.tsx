@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { HomeVoucherBanner } from "@/components/vouchers/home-voucher-banner";
 
 const categories = [
   {
@@ -140,6 +141,8 @@ export default function Home() {
           </p>
         </div>
       </section>
+
+      <HomeVoucherBanner />
 
       {/* Categories */}
       <section
