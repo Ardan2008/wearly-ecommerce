@@ -1,4 +1,4 @@
-import { Users } from "lucide-react";
+﻿import { Users } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth-guard";
@@ -61,10 +61,6 @@ export default async function CustomerManagementPage() {
       label: "Inactive Customers",
       value: customers.filter((customer) => customer.status === "INACTIVE").length,
     },
-    {
-      label: "Suspended Customers",
-      value: customers.filter((customer) => customer.status === "SUSPENDED").length,
-    },
   ];
 
   const formattedCustomers = customers.map((customer) => ({
@@ -93,7 +89,7 @@ export default async function CustomerManagementPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         {stats.map((stat) => (
           <Card key={stat.label}>
             <CardContent className="space-y-2 p-5">

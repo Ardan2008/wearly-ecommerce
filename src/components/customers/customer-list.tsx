@@ -59,7 +59,6 @@ const statusOptions = [
   { value: "ALL", label: "All Status" },
   { value: "ACTIVE", label: "Active" },
   { value: "INACTIVE", label: "Inactive" },
-  { value: "SUSPENDED", label: "Suspended" },
 ];
 
 function formatRupiah(value: number) {
