@@ -41,7 +41,7 @@ export function ProductImageUploader({
   const [error, setError] = useState("");
 
   async function uploadImage(file: File): Promise<string> {
-    const signatureResponse = await fetch("/api/cloudinary/signature", {
+    const signatureResponse = await fetch("/api/cloudinary/signature?type=product", {
       method: "GET",
     });
 

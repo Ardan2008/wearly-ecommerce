@@ -1,14 +1,29 @@
 import Link from "next/link";
+import Image from "next/image";
 import { auth, signOut } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import Image from "next/image";
 import {
+  ChevronDown,
   LogOut,
   Menu,
+  Package,
+  Settings,
+  ShieldCheck,
   ShoppingCart,
+  UserRound,
 } from "lucide-react";
 
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Sheet,
   SheetContent,
@@ -40,31 +55,46 @@ export async function StoreHeader({
   const session = await auth();
 
   const name = session?.user?.name ?? fallbackName;
-  let cartCount = 0;
+  const userId = session?.user?.id;
 
-  if (
-    session?.user?.id &&
-    /^[1-9]\d*$/.test(session.user.id)
-  ) {
-    const cart = await prisma.cart.findUnique({
-      where: {
-        userId: BigInt(session.user.id),
-      },
-      select: {
-        items: {
-          select: {
-            quantity: true,
+  let cartCount = 0;
+  let profileImage: string | null = null;
+
+  if (userId && /^[1-9]\d*$/.test(userId)) {
+    const [cart, customerProfile] = await Promise.all([
+      prisma.cart.findUnique({
+        where: {
+          userId: BigInt(userId),
+        },
+        select: {
+          items: {
+            select: {
+              quantity: true,
+            },
           },
         },
-      },
-    });
+      }),
+      prisma.customerProfile.findUnique({
+        where: {
+          userId: BigInt(userId),
+        },
+        select: {
+          profileImage: true,
+        },
+      }),
+    ]);
 
     cartCount =
       cart?.items.reduce(
         (total, item) => total + item.quantity,
-        0
+        0,
       ) ?? 0;
+
+    profileImage = customerProfile?.profileImage ?? null;
   }
+
+  const firstName = name?.trim().split(/\s+/)[0] || "Customer";
+  const initials = name?.trim().charAt(0).toUpperCase() || "U";
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80">
@@ -105,7 +135,7 @@ export async function StoreHeader({
         </nav>
 
         {/* Desktop Account */}
-        <div className="hidden items-center gap-4 md:flex">
+        <div className="hidden items-center gap-3 md:flex">
           <Link
             href="/cart"
             aria-label={`Keranjang belanja, ${cartCount} item`}
@@ -121,18 +151,78 @@ export async function StoreHeader({
           </Link>
 
           {name ? (
-            <>
-              <span className="max-w-40 truncate text-sm font-medium">
-                {name}
-              </span>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label="Menu akun"
+              >
+                <Avatar className="size-9">
+                  <AvatarImage
+                    src={profileImage ?? undefined}
+                    alt={`Foto profil ${name}`}
+                  />
+                  <AvatarFallback className="text-sm font-semibold">
+                    {initials}
+                  </AvatarFallback>
+                </Avatar>
 
-              <form action={handleSignOut}>
-                <Button type="submit" variant="outline" size="sm">
-                  <LogOut className="size-4" />
-                  Keluar
-                </Button>
-              </form>
-            </>
+                <span className="max-w-24 truncate text-sm font-medium lg:max-w-32">
+                  {firstName}
+                </span>
+
+                <ChevronDown className="size-4 text-muted-foreground" />
+              </DropdownMenuTrigger>
+
+              <DropdownMenuContent align="end" className="w-60">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="flex flex-col gap-1 px-2 py-2">
+                    <span className="truncate text-sm font-semibold">
+                      {name}
+                    </span>
+                    <span className="text-xs font-normal text-muted-foreground">
+                      Akun Customer WEARLY
+                    </span>
+                  </DropdownMenuLabel>
+                </DropdownMenuGroup>
+
+                <DropdownMenuSeparator />
+
+                <DropdownMenuItem
+                  render={<Link href="/account/profile" />}
+                >
+                  <UserRound />
+                  Profil Saya
+                </DropdownMenuItem>
+
+                <DropdownMenuItem
+                  render={<Link href="/account/security" />}
+                >
+                  <ShieldCheck />
+                  Keamanan Akun
+                </DropdownMenuItem>
+
+                <DropdownMenuItem
+                  render={<Link href="/account/orders" />}
+                >
+                  <Package />
+                  Pesanan Saya
+                </DropdownMenuItem>
+
+                <DropdownMenuSeparator />
+
+                <form action={handleSignOut}>
+                  <DropdownMenuItem
+                    nativeButton={true}
+                    render={<button type="submit" />}
+                    variant="destructive"
+                    className="w-full"
+                  >
+                    <LogOut />
+                    Keluar
+                  </DropdownMenuItem>
+                </form>
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : (
             <Button
               nativeButton={false}
@@ -212,15 +302,62 @@ export async function StoreHeader({
 
                 {name ? (
                   <>
-                    <p className="truncate px-3 py-2 text-sm font-medium text-muted-foreground">
-                      {name}
-                    </p>
+                    <div className="flex items-center gap-3 px-3 py-3">
+                      <Avatar className="size-10">
+                        <AvatarImage
+                          src={profileImage ?? undefined}
+                          alt={`Foto profil ${name}`}
+                        />
+                        <AvatarFallback className="font-semibold">
+                          {initials}
+                        </AvatarFallback>
+                      </Avatar>
+
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">
+                          {name}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Akun Customer
+                        </p>
+                      </div>
+                    </div>
+
+                    <Button
+                      nativeButton={false}
+                      render={<Link href="/account/profile" />}
+                      variant="ghost"
+                      className="w-full justify-start"
+                    >
+                      <UserRound className="size-4" />
+                      Profil Saya
+                    </Button>
+
+                    <Button
+                      nativeButton={false}
+                      render={<Link href="/account/security" />}
+                      variant="ghost"
+                      className="w-full justify-start"
+                    >
+                      <ShieldCheck className="size-4" />
+                      Keamanan Akun
+                    </Button>
+
+                    <Button
+                      nativeButton={false}
+                      render={<Link href="/account/orders" />}
+                      variant="ghost"
+                      className="w-full justify-start"
+                    >
+                      <Package className="size-4" />
+                      Pesanan Saya
+                    </Button>
 
                     <form action={handleSignOut}>
                       <Button
                         type="submit"
                         variant="ghost"
-                        className="w-full justify-start"
+                        className="w-full justify-start text-destructive hover:text-destructive"
                       >
                         <LogOut className="size-4" />
                         Keluar

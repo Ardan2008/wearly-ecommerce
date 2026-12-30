@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
@@ -8,6 +8,23 @@ export type ProfileActionResult = {
   success: boolean;
   message: string;
 };
+
+function isValidProfileImageUrl(url: string, customerId: string) {
+  try {
+    const parsed = new URL(url);
+
+    const expectedFolder = `/wearly/profiles/${customerId}/`;
+
+    return (
+      parsed.protocol === "https:" &&
+      parsed.hostname === "res.cloudinary.com" &&
+      parsed.pathname.includes("/image/upload/") &&
+      parsed.pathname.includes(expectedFolder)
+    );
+  } catch {
+    return false;
+  }
+}
 
 export async function updateProfileAction(
   formData: FormData
@@ -25,6 +42,7 @@ export async function updateProfileAction(
   const phone = String(formData.get("phone") ?? "").trim();
   const gender = String(formData.get("gender") ?? "").trim();
   const birthDateInput = String(formData.get("birthDate") ?? "").trim();
+  const profileImage = String(formData.get("profileImage") ?? "").trim();
 
   if (name.length < 2 || name.length > 100) {
     return {
@@ -94,6 +112,16 @@ export async function updateProfileAction(
       };
     }
 
+    if (
+      profileImage &&
+      !isValidProfileImageUrl(profileImage, session.user.id)
+    ) {
+      return {
+        success: false,
+        message: "URL foto profil tidak valid.",
+      };
+    }
+
     await prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: {
@@ -115,12 +143,14 @@ export async function updateProfileAction(
             ? (gender as "MALE" | "FEMALE" | "OTHER")
             : null,
           birthDate,
+          profileImage: profileImage || null,
         },
         update: {
           gender: gender
             ? (gender as "MALE" | "FEMALE" | "OTHER")
             : null,
           birthDate,
+          profileImage: profileImage || null,
         },
       });
     });

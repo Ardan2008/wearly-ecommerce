@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import {
   ArrowRight,
   MapPin,
@@ -15,6 +15,11 @@ import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth-guard";
 
 import { Badge } from "@/components/ui/badge";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -119,9 +124,15 @@ export default async function AccountPage() {
       <Card className="mb-8 shadow-none">
         <CardContent className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div className="flex min-w-0 items-center gap-4">
-            <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-muted">
-              <UserRound className="size-7 text-muted-foreground" />
-            </div>
+            <Avatar className="size-14 shrink-0">
+              <AvatarImage
+                src={user.customerProfile?.profileImage ?? undefined}
+                alt={`Foto profil ${user.name}`}
+              />
+              <AvatarFallback className="text-lg font-semibold">
+                {user.name.trim().charAt(0).toUpperCase() || "U"}
+              </AvatarFallback>
+            </Avatar>
 
             <div className="min-w-0">
               <h2 className="truncate text-lg font-semibold">

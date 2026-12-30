@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+﻿import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { cloudinary } from "@/lib/cloudinary";
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
     if (!cloudName || !apiKey || !apiSecret) {
       return NextResponse.json(
         { message: "Konfigurasi Cloudinary belum lengkap." },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -38,6 +38,38 @@ export async function GET(request: Request) {
 
     if (type === "product" && (role === "OWNER" || role === "ADMIN")) {
       folder = "wearly/products";
+    } else if (type === "profile" && role === "CUSTOMER") {
+      const customerId = session.user.id;
+
+      if (!/^[1-9]\d*$/.test(customerId)) {
+        return NextResponse.json(
+          { message: "Data akun tidak valid." },
+          { status: 400 },
+        );
+      }
+
+      const customer = await prisma.user.findFirst({
+        where: {
+          id: BigInt(customerId),
+          role: {
+            name: "CUSTOMER",
+          },
+          status: "ACTIVE",
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      if (!customer) {
+        return NextResponse.json(
+          { message: "Akun customer tidak ditemukan." },
+          { status: 404 },
+        );
+      }
+
+      folder = `wearly/profiles/${customerId}`;
+      publicId = `profile-${randomUUID()}`;
     } else if (type === "payment-proof" && role === "CUSTOMER") {
       const orderId = searchParams.get("orderId");
       const customerId = session.user.id;
@@ -49,7 +81,7 @@ export async function GET(request: Request) {
       ) {
         return NextResponse.json(
           { message: "Data pesanan tidak valid." },
-          { status: 400 }
+          { status: 400 },
         );
       }
 
@@ -71,7 +103,7 @@ export async function GET(request: Request) {
       if (!order) {
         return NextResponse.json(
           { message: "Pesanan tidak ditemukan." },
-          { status: 404 }
+          { status: 404 },
         );
       }
 
@@ -81,7 +113,7 @@ export async function GET(request: Request) {
       ) {
         return NextResponse.json(
           { message: "Pesanan tidak dapat menerima pembayaran." },
-          { status: 409 }
+          { status: 409 },
         );
       }
 
@@ -94,7 +126,7 @@ export async function GET(request: Request) {
       ) {
         return NextResponse.json(
           { message: "Bukti pembayaran tidak dapat diunggah saat ini." },
-          { status: 409 }
+          { status: 409 },
         );
       }
 
@@ -103,7 +135,7 @@ export async function GET(request: Request) {
     } else {
       return NextResponse.json(
         { message: "Jenis upload tidak diizinkan." },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -119,7 +151,7 @@ export async function GET(request: Request) {
 
     const signature = cloudinary.utils.api_sign_request(
       signatureParams,
-      apiSecret
+      apiSecret,
     );
 
     return NextResponse.json({
@@ -136,7 +168,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json(
       { message: "Gagal membuat upload signature." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
