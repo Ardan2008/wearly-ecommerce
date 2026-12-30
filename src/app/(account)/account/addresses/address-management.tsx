@@ -73,6 +73,10 @@ export function AddressManagement({
   );
   const [formData, setFormData] = useState<AddressFormData>(emptyForm);
 
+  const isEditingDefaultAddress = addresses.some(
+    (address) => address.id === editingAddressId && address.isDefault
+  );
+
   function updateField(
     field: keyof AddressFormData,
     value: string | boolean
@@ -302,10 +306,12 @@ export function AddressManagement({
                   onChange={(event) =>
                     updateField("isDefault", event.target.checked)
                   }
-                  disabled={isPending}
+                  disabled={isPending || isEditingDefaultAddress}
                   className="size-4 rounded border-input accent-foreground"
                 />
-                Jadikan sebagai alamat utama
+                {isEditingDefaultAddress
+                  ? "Alamat ini sudah menjadi alamat utama"
+                  : "Jadikan sebagai alamat utama"}
               </label>
 
               <Separator />

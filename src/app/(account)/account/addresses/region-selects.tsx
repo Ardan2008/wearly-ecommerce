@@ -82,6 +82,10 @@ export function RegionSelects({
   const [loadingVillages, setLoadingVillages] = useState(false);
 
   const onChangeRef = useRef(onChange);
+  const interactionVersionRef = useRef(0);
+  const cityRequestIdRef = useRef(0);
+  const districtRequestIdRef = useRef(0);
+  const villageRequestIdRef = useRef(0);
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -92,12 +96,14 @@ export function RegionSelects({
     let cancelled = false;
 
     async function initializeRegions() {
+      const interactionVersion = interactionVersionRef.current;
+
       try {
         setLoadingProvinces(true);
 
         const provinceData = await fetchRegions("provinces");
 
-        if (cancelled) return;
+        if (cancelled || interactionVersion !== interactionVersionRef.current) return;
 
         setProvinces(provinceData);
 
@@ -116,7 +122,7 @@ export function RegionSelects({
           `regencies/${selectedProvince.id}`
         );
 
-        if (cancelled) return;
+        if (cancelled || interactionVersion !== interactionVersionRef.current) return;
 
         setCities(cityData);
 
@@ -132,7 +138,7 @@ export function RegionSelects({
           `districts/${selectedCity.id}`
         );
 
-        if (cancelled) return;
+        if (cancelled || interactionVersion !== interactionVersionRef.current) return;
 
         setDistricts(districtData);
 
@@ -151,7 +157,7 @@ export function RegionSelects({
           `villages/${selectedDistrict.id}`
         );
 
-        if (cancelled) return;
+        if (cancelled || interactionVersion !== interactionVersionRef.current) return;
 
         setVillages(villageData);
 
@@ -170,7 +176,10 @@ export function RegionSelects({
           );
         }
       } finally {
-        if (!cancelled) {
+        if (
+          !cancelled &&
+          interactionVersion === interactionVersionRef.current
+        ) {
           setLoadingProvinces(false);
           setLoadingCities(false);
           setLoadingDistricts(false);
@@ -192,6 +201,12 @@ export function RegionSelects({
   ]);
 
   async function handleProvinceChange(value: string) {
+    interactionVersionRef.current += 1;
+
+    const requestId = ++cityRequestIdRef.current;
+    districtRequestIdRef.current += 1;
+    villageRequestIdRef.current += 1;
+
     const selected = provinces.find((item) => item.id === value);
 
     setProvinceId(value);
@@ -203,6 +218,9 @@ export function RegionSelects({
     setDistricts([]);
     setVillages([]);
 
+    setLoadingDistricts(false);
+    setLoadingVillages(false);
+
     onChangeRef.current({
       province: selected?.name ?? "",
       city: "",
@@ -211,22 +229,36 @@ export function RegionSelects({
       postalCode: "",
     });
 
-    if (!selected) return;
+    if (!selected) {
+      setLoadingCities(false);
+      return;
+    }
 
     try {
       setLoadingCities(true);
 
       const data = await fetchRegions(`regencies/${selected.id}`);
 
+      if (requestId !== cityRequestIdRef.current) return;
+
       setCities(data);
     } catch {
-      toast.error("Gagal memuat kota/kabupaten.");
+      if (requestId === cityRequestIdRef.current) {
+        toast.error("Gagal memuat kota/kabupaten.");
+      }
     } finally {
-      setLoadingCities(false);
+      if (requestId === cityRequestIdRef.current) {
+        setLoadingCities(false);
+      }
     }
   }
 
   async function handleCityChange(value: string) {
+    interactionVersionRef.current += 1;
+
+    const requestId = ++districtRequestIdRef.current;
+    villageRequestIdRef.current += 1;
+
     const selected = cities.find((item) => item.id === value);
 
     setCityId(value);
@@ -236,6 +268,8 @@ export function RegionSelects({
     setDistricts([]);
     setVillages([]);
 
+    setLoadingVillages(false);
+
     onChangeRef.current({
       city: selected?.name ?? "",
       district: "",
@@ -243,22 +277,34 @@ export function RegionSelects({
       postalCode: "",
     });
 
-    if (!selected) return;
+    if (!selected) {
+      setLoadingDistricts(false);
+      return;
+    }
 
     try {
       setLoadingDistricts(true);
 
       const data = await fetchRegions(`districts/${selected.id}`);
 
+      if (requestId !== districtRequestIdRef.current) return;
+
       setDistricts(data);
     } catch {
-      toast.error("Gagal memuat kecamatan.");
+      if (requestId === districtRequestIdRef.current) {
+        toast.error("Gagal memuat kecamatan.");
+      }
     } finally {
-      setLoadingDistricts(false);
+      if (requestId === districtRequestIdRef.current) {
+        setLoadingDistricts(false);
+      }
     }
   }
 
   async function handleDistrictChange(value: string) {
+    interactionVersionRef.current += 1;
+
+    const requestId = ++villageRequestIdRef.current;
     const selected = districts.find((item) => item.id === value);
 
     setDistrictId(value);
@@ -271,18 +317,27 @@ export function RegionSelects({
       postalCode: "",
     });
 
-    if (!selected) return;
+    if (!selected) {
+      setLoadingVillages(false);
+      return;
+    }
 
     try {
       setLoadingVillages(true);
 
       const data = await fetchRegions(`villages/${selected.id}`);
 
+      if (requestId !== villageRequestIdRef.current) return;
+
       setVillages(data);
     } catch {
-      toast.error("Gagal memuat desa/kelurahan.");
+      if (requestId === villageRequestIdRef.current) {
+        toast.error("Gagal memuat desa/kelurahan.");
+      }
     } finally {
-      setLoadingVillages(false);
+      if (requestId === villageRequestIdRef.current) {
+        setLoadingVillages(false);
+      }
     }
   }
 
