@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import {
   ArrowRight,
   MapPin,
@@ -8,6 +8,7 @@ import {
   CalendarDays,
   Mail,
   Phone,
+  ShieldCheck,
 } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
@@ -41,6 +42,12 @@ const accountMenus = [
     description: "Kelola alamat untuk pengiriman pesanan.",
     href: "/account/addresses",
     icon: MapPin,
+  },
+  {
+    title: "Keamanan Akun",
+    description: "Kelola password untuk menjaga keamanan akun.",
+    href: "/account/security",
+    icon: ShieldCheck,
   },
 ];
 
@@ -195,7 +202,7 @@ export default async function AccountPage() {
           </p>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {accountMenus.map((menu) => {
             const Icon = menu.icon;
 
