@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  Heart,
   MapPin,
   Package,
   UserRound,
@@ -41,6 +42,12 @@ const accountMenus = [
     description: "Lihat status dan riwayat pesanan.",
     href: "/account/orders",
     icon: Package,
+  },
+  {
+    title: "Wishlist Saya",
+    description: "Lihat produk yang kamu simpan untuk nanti.",
+    href: "/account/wishlist",
+    icon: Heart,
   },
   {
     title: "Alamat Pengiriman",
@@ -213,7 +220,7 @@ export default async function AccountPage() {
           </p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {accountMenus.map((menu) => {
             const Icon = menu.icon;
 

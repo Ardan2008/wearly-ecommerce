@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 
+import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { ProductDetail } from "@/components/store/product-detail";
 
@@ -73,8 +74,30 @@ export default async function ProductDetailPage({
     notFound();
   }
 
+  const session = await auth();
+  const sessionUserId = session?.user?.id;
+
+  let isWishlisted = false;
+
+  if (sessionUserId && /^[1-9]\d*$/.test(sessionUserId)) {
+    const wishlistItem = await prisma.wishlistItem.findFirst({
+      where: {
+        productId: product.id,
+        wishlist: {
+          userId: BigInt(sessionUserId),
+        },
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    isWishlisted = Boolean(wishlistItem);
+  }
+
   return (
     <ProductDetail
+      isWishlisted={isWishlisted}
       product={{
         id: product.id.toString(),
         name: product.name,

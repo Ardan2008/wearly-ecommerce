@@ -2,13 +2,15 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { Minus, Plus, ShoppingBag } from "lucide-react";
+import { Heart, Minus, Plus, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { addToCartAction } from "@/components/cart/cart-actions";
+import { toggleWishlistAction } from "@/app/(account)/account/wishlist/actions";
 
 type ProductDetailProps = {
+  isWishlisted: boolean;
   product: {
     id: string;
     name: string;
@@ -47,7 +49,7 @@ const formatPrice = (price: number) =>
     maximumFractionDigits: 0,
   }).format(price);
 
-export function ProductDetail({ product }: ProductDetailProps) {
+export function ProductDetail({ product, isWishlisted: initialIsWishlisted }: ProductDetailProps) {
   const initialVariant = product.variants[0];
 
   const [selectedImage, setSelectedImage] = useState(
@@ -66,6 +68,8 @@ export function ProductDetail({ product }: ProductDetailProps) {
 
   const [quantity, setQuantity] = useState(1);
   const [isAdding, setIsAdding] = useState(false);
+  const [isWishlisted, setIsWishlisted] = useState(initialIsWishlisted);
+  const [isWishlistPending, setIsWishlistPending] = useState(false);
 
   const selectedVariant = product.variants.find(
     (variant) =>
@@ -131,6 +135,28 @@ export function ProductDetail({ product }: ProductDetailProps) {
     }
 
     setQuantity(1);
+  }
+
+  async function handleToggleWishlist() {
+    if (isWishlistPending) return;
+
+    setIsWishlistPending(true);
+
+    try {
+      const result = await toggleWishlistAction(product.id);
+
+      if (!result.success) {
+        toast.error(result.message);
+        return;
+      }
+
+      setIsWishlisted(result.isWishlisted ?? false);
+      toast.success(result.message);
+    } catch {
+      toast.error("Terjadi kesalahan. Silakan coba kembali.");
+    } finally {
+      setIsWishlistPending(false);
+    }
   }
 
   async function handleAddToCart() {
@@ -394,15 +420,42 @@ export function ProductDetail({ product }: ProductDetailProps) {
             </div>
           </div>
 
-          <Button
-            type="button"
-            onClick={handleAddToCart}
-            disabled={!selectedVariant || availableStock < 1 || isAdding}
-            className="mt-2 h-12 w-full rounded-xl bg-black text-sm font-semibold text-white hover:bg-neutral-800"
-          >
-            <ShoppingBag className="mr-2 h-4 w-4" />
-            {isAdding ? "Menambahkan..." : "Tambah ke Keranjang"}
-          </Button>
+          <div className="mt-2 flex gap-2">
+            <Button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={!selectedVariant || availableStock < 1 || isAdding}
+              className="h-12 flex-1 rounded-xl bg-black text-sm font-semibold text-white hover:bg-neutral-800"
+            >
+              <ShoppingBag className="mr-2 h-4 w-4" />
+              {isAdding ? "Menambahkan..." : "Tambah ke Keranjang"}
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={handleToggleWishlist}
+              disabled={isWishlistPending}
+              aria-label={
+                isWishlisted
+                  ? "Hapus dari wishlist"
+                  : "Tambah ke wishlist"
+              }
+              title={
+                isWishlisted
+                  ? "Hapus dari wishlist"
+                  : "Tambah ke wishlist"
+              }
+              className="size-12 shrink-0 rounded-xl"
+            >
+              <Heart
+                className={`size-5 ${
+                  isWishlisted ? "fill-current text-red-600" : ""
+                }`}
+              />
+            </Button>
+          </div>
 
           {product.description && (
             <div className="mt-8 border-t border-neutral-200 pt-6">
