@@ -1,4 +1,5 @@
-﻿import { Star } from "lucide-react";
+﻿import Image from "next/image";
+import { ImageIcon, Star, Video } from "lucide-react";
 
 type ProductReviewsProps = {
   averageRating: number;
@@ -11,6 +12,12 @@ type ProductReviewsProps = {
     rating: number;
     comment: string | null;
     createdAt: string;
+    media: {
+      id: string;
+      type: "IMAGE" | "VIDEO";
+      url: string;
+      format: string | null;
+    }[];
   }[];
 };
 
@@ -134,6 +141,57 @@ export function ProductReviews({
                   <p className="mt-3 whitespace-pre-line text-sm leading-7 text-neutral-600">
                     {review.comment}
                   </p>
+                )}
+
+                {review.media.length > 0 && (
+                  <div className="mt-4">
+                    <p className="mb-3 flex items-center gap-2 text-xs font-medium text-neutral-500">
+                      <ImageIcon className="size-3.5" />
+                      Foto dan video ulasan
+                    </p>
+
+                    <div className="flex flex-wrap gap-3">
+                      {review.media.map((media) =>
+                        media.type === "IMAGE" ? (
+                          <a
+                            key={media.id}
+                            href={media.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="relative block size-24 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50 sm:size-28"
+                          >
+                            <Image
+                              src={media.url}
+                              alt="Foto ulasan pelanggan"
+                              fill
+                              unoptimized
+                              sizes="112px"
+                              className="object-cover transition-transform hover:scale-105"
+                            />
+                          </a>
+                        ) : (
+                          <div
+                            key={media.id}
+                            className="w-full max-w-xs overflow-hidden rounded-xl border border-neutral-200 bg-black"
+                          >
+                            <video
+                              src={media.url}
+                              controls
+                              preload="metadata"
+                              playsInline
+                              className="aspect-video w-full"
+                            >
+                              Browser Anda tidak mendukung pemutaran video.
+                            </video>
+                            <p className="flex items-center gap-2 px-3 py-2 text-xs text-neutral-500">
+                              <Video className="size-3.5" />
+                              Video ulasan
+                            </p>
+                          </div>
+                        ),
+                      )}
+                    </div>
+                  </div>
                 )}
               </article>
             ))}

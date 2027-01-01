@@ -7,7 +7,8 @@ import { requireAnyRole } from "@/lib/auth-guard";
 
 export const runtime = "nodejs";
 
-const ALLOWED_FORMATS = "jpg,jpeg,png,webp";
+const IMAGE_FORMATS = "jpg,jpeg,png,webp";
+const VIDEO_FORMATS = "mp4,webm";
 
 export async function GET(request: Request) {
   try {
@@ -35,6 +36,8 @@ export async function GET(request: Request) {
 
     let folder: string;
     let publicId: string | undefined;
+    let allowedFormats = IMAGE_FORMATS;
+    let resourceType: "image" | "video" = "image";
 
     if (type === "product" && (role === "OWNER" || role === "ADMIN")) {
       folder = "wearly/products";
@@ -51,14 +54,10 @@ export async function GET(request: Request) {
       const customer = await prisma.user.findFirst({
         where: {
           id: BigInt(customerId),
-          role: {
-            name: "CUSTOMER",
-          },
+          role: { name: "CUSTOMER" },
           status: "ACTIVE",
         },
-        select: {
-          id: true,
-        },
+        select: { id: true },
       });
 
       if (!customer) {
@@ -92,9 +91,7 @@ export async function GET(request: Request) {
         },
         include: {
           payments: {
-            orderBy: {
-              createdAt: "desc",
-            },
+            orderBy: { createdAt: "desc" },
             take: 1,
           },
         },
@@ -132,6 +129,100 @@ export async function GET(request: Request) {
 
       folder = `wearly/payment-proofs/${customerId}/${orderId}`;
       publicId = `proof-${randomUUID()}`;
+    } else if (type === "review-media" && role === "CUSTOMER") {
+      const reviewId = searchParams.get("reviewId");
+      const mediaType = searchParams.get("mediaType");
+      const customerId = session.user.id;
+
+      if (
+        !reviewId ||
+        !/^[1-9]\d*$/.test(reviewId) ||
+        !/^[1-9]\d*$/.test(customerId)
+      ) {
+        return NextResponse.json(
+          { message: "Data ulasan tidak valid." },
+          { status: 400 },
+        );
+      }
+
+      if (mediaType !== "IMAGE" && mediaType !== "VIDEO") {
+        return NextResponse.json(
+          { message: "Jenis media tidak valid." },
+          { status: 400 },
+        );
+      }
+
+      const review = await prisma.review.findFirst({
+        where: {
+          id: BigInt(reviewId),
+          userId: BigInt(customerId),
+          orderItem: {
+            order: {
+              is: {
+                userId: BigInt(customerId),
+                status: "DELIVERED",
+                shipment: {
+                  is: {
+                    status: "DELIVERED",
+                  },
+                },
+              },
+            },
+          },
+        },
+        select: {
+          id: true,
+          _count: {
+            select: {
+              media: true,
+            },
+          },
+        },
+      });
+
+      if (!review) {
+        return NextResponse.json(
+          { message: "Ulasan tidak ditemukan atau belum memenuhi syarat." },
+          { status: 404 },
+        );
+      }
+
+      const existingMedia = await prisma.reviewMedia.groupBy({
+        by: ["type"],
+        where: {
+          reviewId: review.id,
+        },
+        _count: {
+          _all: true,
+        },
+      });
+
+      const imageCount =
+        existingMedia.find((item) => item.type === "IMAGE")?._count._all ?? 0;
+
+      const videoCount =
+        existingMedia.find((item) => item.type === "VIDEO")?._count._all ?? 0;
+
+      if (mediaType === "IMAGE" && imageCount >= 5) {
+        return NextResponse.json(
+          { message: "Maksimal 5 foto untuk setiap ulasan." },
+          { status: 409 },
+        );
+      }
+
+      if (mediaType === "VIDEO" && videoCount >= 1) {
+        return NextResponse.json(
+          { message: "Maksimal 1 video untuk setiap ulasan." },
+          { status: 409 },
+        );
+      }
+
+      resourceType = mediaType === "VIDEO" ? "video" : "image";
+      allowedFormats =
+        mediaType === "VIDEO" ? VIDEO_FORMATS : IMAGE_FORMATS;
+
+      folder = `wearly/reviews/${customerId}/${reviewId}`;
+      publicId = `review-${randomUUID()}`;
     } else {
       return NextResponse.json(
         { message: "Jenis upload tidak diizinkan." },
@@ -142,7 +233,7 @@ export async function GET(request: Request) {
     const signatureParams: Record<string, string | number> = {
       timestamp,
       folder,
-      allowed_formats: ALLOWED_FORMATS,
+      allowed_formats: allowedFormats,
     };
 
     if (publicId) {
@@ -160,7 +251,8 @@ export async function GET(request: Request) {
       signature,
       cloudName,
       apiKey,
-      allowedFormats: ALLOWED_FORMATS,
+      allowedFormats,
+      resourceType,
       ...(publicId ? { publicId } : {}),
     });
   } catch (error) {

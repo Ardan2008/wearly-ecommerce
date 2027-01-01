@@ -154,9 +154,22 @@ export default async function OrderDetailPage({
             },
           },
           select: {
+            id: true,
             productId: true,
             rating: true,
             comment: true,
+            media: {
+              orderBy: {
+                createdAt: "asc",
+              },
+              select: {
+                id: true,
+                type: true,
+                url: true,
+                format: true,
+                bytes: true,
+              },
+            },
           },
         })
       : [];
@@ -336,6 +349,19 @@ export default async function OrderDetailPage({
                     {canReviewOrder && item.variant && (
                       <ReviewForm
                         orderItemId={item.id.toString()}
+                        initialReviewId={
+                          reviewsByProductId.get(
+                            item.variant.productId.toString(),
+                          )?.id.toString()
+                        }
+                        initialMedia={
+                          reviewsByProductId.get(
+                            item.variant.productId.toString(),
+                          )?.media.map((media) => ({
+                            ...media,
+                            id: media.id.toString(),
+                          })) ?? []
+                        }
                         initialRating={
                           reviewsByProductId.get(
                             item.variant.productId.toString(),

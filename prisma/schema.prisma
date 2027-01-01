@@ -79,6 +79,11 @@ enum ReviewStatus {
   REPORTED
 }
 
+enum ReviewMediaType {
+  IMAGE
+  VIDEO
+}
+
 // ==========================================
 // USER MANAGEMENT
 // ==========================================
@@ -606,12 +611,28 @@ model Review {
   user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
   product   Product   @relation(fields: [productId], references: [id], onDelete: Restrict)
   orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  media ReviewMedia[]
 
   @@unique([userId, productId])
   @@index([productId, status, createdAt])
   @@map("reviews")
 }
 
+model ReviewMedia {
+  id        BigInt          @id @default(autoincrement()) @db.UnsignedBigInt
+  reviewId  BigInt          @map("review_id") @db.UnsignedBigInt
+  type      ReviewMediaType
+  url       String          @db.VarChar(2048)
+  publicId  String          @map("public_id") @db.VarChar(255)
+  format    String?         @db.VarChar(20)
+  bytes     Int             @db.UnsignedInt
+  createdAt DateTime        @default(now()) @map("created_at") @db.DateTime(3)
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@index([reviewId, createdAt])
+  @@map("review_media")
+}
 model Notification {
   id            BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
   userId        BigInt    @map("user_id") @db.UnsignedBigInt

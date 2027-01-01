@@ -108,6 +108,17 @@ export default async function ProductDetailPage({
           rating: true,
           comment: true,
           createdAt: true,
+          media: {
+            orderBy: {
+              createdAt: "asc",
+            },
+            select: {
+              id: true,
+              type: true,
+              url: true,
+              format: true,
+            },
+          },
         },
       }),
     ]);
@@ -128,6 +139,12 @@ export default async function ProductDetailPage({
       month: "long",
       year: "numeric",
     }).format(review.createdAt),
+    media: review.media.map((media) => ({
+      id: media.id.toString(),
+      type: media.type,
+      url: media.url,
+      format: media.format,
+    })),
   }));
 
   const session = await auth();
