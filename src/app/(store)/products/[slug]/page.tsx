@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { ProductDetail } from "@/components/store/product-detail";
+import { ProductReviews } from "@/components/store/product-reviews";
 
 type ProductDetailPageProps = {
   params: Promise<{ slug: string }>;
@@ -74,6 +75,61 @@ export default async function ProductDetailPage({
     notFound();
   }
 
+  const reviewWhere = {
+    productId: product.id,
+    status: "PUBLISHED" as const,
+  };
+
+  const [reviewAggregate, ratingGroups, latestReviews] =
+    await Promise.all([
+      prisma.review.aggregate({
+        where: reviewWhere,
+        _avg: {
+          rating: true,
+        },
+        _count: {
+          _all: true,
+        },
+      }),
+      prisma.review.groupBy({
+        by: ["rating"],
+        where: reviewWhere,
+        _count: {
+          _all: true,
+        },
+      }),
+      prisma.review.findMany({
+        where: reviewWhere,
+        orderBy: {
+          createdAt: "desc",
+        },
+        take: 10,
+        select: {
+          rating: true,
+          comment: true,
+          createdAt: true,
+        },
+      }),
+    ]);
+
+  const totalReviews = reviewAggregate._count._all;
+  const averageRating = reviewAggregate._avg.rating ?? 0;
+
+  const ratingDistribution = ratingGroups.map((group) => ({
+    rating: group.rating,
+    count: group._count._all,
+  }));
+
+  const formattedReviews = latestReviews.map((review) => ({
+    rating: review.rating,
+    comment: review.comment,
+    createdAt: new Intl.DateTimeFormat("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(review.createdAt),
+  }));
+
   const session = await auth();
   const sessionUserId = session?.user?.id;
 
@@ -96,39 +152,50 @@ export default async function ProductDetailPage({
   }
 
   return (
-    <ProductDetail
-      isWishlisted={isWishlisted}
-      product={{
-        id: product.id.toString(),
-        name: product.name,
-        slug: product.slug,
-        description: product.description,
-        brand: product.brand,
-        category: product.category.name,
-        audiences: product.audiences.map(
-          (item) => item.audience.name,
-        ),
-        images: product.images.map((image) => ({
-          id: image.id.toString(),
-          imageUrl: image.imageUrl,
-          isPrimary: image.isPrimary,
-        })),
-        variants: product.variants.map((variant) => ({
-          id: variant.id.toString(),
-          sku: variant.sku,
-          price: Number(variant.price),
-          stockQuantity: variant.stockQuantity,
-          size: {
-            id: variant.size.id.toString(),
-            name: variant.size.name,
-          },
-          color: {
-            id: variant.color.id.toString(),
-            name: variant.color.name,
-            hexCode: variant.color.hexCode,
-          },
-        })),
-      }}
-    />
+    <>
+      <ProductDetail
+        isWishlisted={isWishlisted}
+        product={{
+          id: product.id.toString(),
+          name: product.name,
+          slug: product.slug,
+          description: product.description,
+          brand: product.brand,
+          category: product.category.name,
+          audiences: product.audiences.map(
+            (item) => item.audience.name,
+          ),
+          images: product.images.map((image) => ({
+            id: image.id.toString(),
+            imageUrl: image.imageUrl,
+            isPrimary: image.isPrimary,
+          })),
+          variants: product.variants.map((variant) => ({
+            id: variant.id.toString(),
+            sku: variant.sku,
+            price: Number(variant.price),
+            stockQuantity: variant.stockQuantity,
+            size: {
+              id: variant.size.id.toString(),
+              name: variant.size.name,
+            },
+            color: {
+              id: variant.color.id.toString(),
+              name: variant.color.name,
+              hexCode: variant.color.hexCode,
+            },
+          })),
+        }}
+      />
+
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        <ProductReviews
+          averageRating={averageRating}
+          totalReviews={totalReviews}
+          ratingDistribution={ratingDistribution}
+          reviews={formattedReviews}
+        />
+      </div>
+    </>
   );
 }

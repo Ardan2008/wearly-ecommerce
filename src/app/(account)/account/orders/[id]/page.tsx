@@ -18,6 +18,7 @@ import { requireRole } from "@/lib/auth-guard";
 import { expireOverdueOrdersForCustomer } from "@/lib/services/orderExpirationService";
 
 import { PaymentProofUpload } from "@/components/checkout/payment-proof-upload";
+import { ReviewForm } from "@/components/store/review-form";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -108,7 +109,15 @@ export default async function OrderDetailPage({
       userId: customerId,
     },
     include: {
-      items: true,
+      items: {
+        include: {
+          variant: {
+            select: {
+              productId: true,
+            },
+          },
+        },
+      },
       payments: {
         orderBy: {
           createdAt: "desc",
@@ -121,6 +130,43 @@ export default async function OrderDetailPage({
   if (!order) {
     notFound();
   }
+
+
+  const canReviewOrder =
+    order.status === "DELIVERED" &&
+    order.shipment?.status === "DELIVERED";
+
+  const productIds = [
+    ...new Set(
+      order.items.flatMap((item) =>
+        item.variant ? [item.variant.productId] : [],
+      ),
+    ),
+  ];
+
+  const customerReviews =
+    productIds.length > 0
+      ? await prisma.review.findMany({
+          where: {
+            userId: customerId,
+            productId: {
+              in: productIds,
+            },
+          },
+          select: {
+            productId: true,
+            rating: true,
+            comment: true,
+          },
+        })
+      : [];
+
+  const reviewsByProductId = new Map(
+    customerReviews.map((review) => [
+      review.productId.toString(),
+      review,
+    ]),
+  );
 
   const latestPayment = order.payments[0];
   const now = new Date();
@@ -286,6 +332,22 @@ export default async function OrderDetailPage({
                     <p className="mt-1 text-sm font-semibold">
                       {formatRupiah(Number(item.subtotal))}
                     </p>
+
+                    {canReviewOrder && item.variant && (
+                      <ReviewForm
+                        orderItemId={item.id.toString()}
+                        initialRating={
+                          reviewsByProductId.get(
+                            item.variant.productId.toString(),
+                          )?.rating ?? 5
+                        }
+                        initialComment={
+                          reviewsByProductId.get(
+                            item.variant.productId.toString(),
+                          )?.comment ?? ""
+                        }
+                      />
+                    )}
                   </div>
                 </div>
               ))}
