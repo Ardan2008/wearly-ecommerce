@@ -588,12 +588,25 @@ model Shipment {
 
   order          Order           @relation(fields: [orderId], references: [id], onDelete: Restrict)
   shippingOption ShippingOption? @relation(fields: [shippingOptionId], references: [id], onDelete: SetNull)
+  events         ShipmentEvent[]
 
   @@index([trackingNumber])
   @@map("shipments")
 }
 
 // ==========================================
+model ShipmentEvent {
+  id          BigInt         @id @default(autoincrement()) @db.UnsignedBigInt
+  shipmentId  BigInt         @map("shipment_id") @db.UnsignedBigInt
+  status      ShipmentStatus
+  description String?        @db.VarChar(255)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.DateTime(3)
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@index([shipmentId, createdAt])
+  @@map("shipment_events")
+}
 // REVIEW AND NOTIFICATION MANAGEMENT
 // ==========================================
 

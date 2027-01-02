@@ -123,7 +123,15 @@ export default async function OrderDetailPage({
           createdAt: "desc",
         },
       },
-      shipment: true,
+      shipment: {
+        include: {
+          events: {
+            orderBy: {
+              createdAt: "asc",
+            },
+          },
+        },
+      },
     },
   });
 
@@ -583,10 +591,92 @@ export default async function OrderDetailPage({
                   </div>
                 )}
               </div>
+
+              <div className="mt-6 border-t pt-5">
+                <h3 className="mb-4 text-sm font-semibold">
+                  Riwayat Pengiriman
+                </h3>
+
+                {order.shipment.events.length > 0 ? (
+                  <div className="space-y-0">
+                    {order.shipment.events.map((event, index) => (
+                      <div
+                        key={event.id.toString()}
+                        className="relative flex gap-3 pb-5 last:pb-0"
+                      >
+                        <div className="relative flex flex-col items-center">
+                          <div className="z-10 flex size-8 shrink-0 items-center justify-center rounded-full border bg-background">
+                            {event.status === "DELIVERED" ? (
+                              <CheckCircle2 className="size-4 text-green-600" />
+                            ) : (
+                              <Clock className="size-4 text-muted-foreground" />
+                            )}
+                          </div>
+
+                          {index !== order.shipment!.events.length - 1 && (
+                            <div className="absolute top-8 h-full w-px bg-border" />
+                          )}
+                        </div>
+
+                        <div className="min-w-0 flex-1 pt-1">
+                          <p className="text-sm font-semibold">
+                            {shipmentStatusLabels[event.status] ??
+                              event.status}
+                          </p>
+
+                          {event.description && (
+                            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                              {event.description}
+                            </p>
+                          )}
+
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            {formatDate(event.createdAt)}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex gap-3">
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full border bg-background">
+                      {order.shipment.status === "DELIVERED" ? (
+                        <CheckCircle2 className="size-4 text-green-600" />
+                      ) : (
+                        <Clock className="size-4 text-muted-foreground" />
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1 pt-1">
+                      <p className="text-sm font-semibold">
+                        {shipmentStatusLabels[order.shipment.status] ??
+                          order.shipment.status}
+                      </p>
+
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        Riwayat detail belum tersedia untuk status pengiriman ini.
+                      </p>
+
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {formatDate(
+                          order.shipment.status === "DELIVERED"
+                            ? order.shipment.deliveredAt ??
+                                order.shipment.updatedAt
+                            : order.shipment.status === "SHIPPED"
+                              ? order.shipment.shippedAt ??
+                                  order.shipment.updatedAt
+                              : order.shipment.status === "PENDING"
+                                ? order.shipment.createdAt
+                                : order.shipment.updatedAt,
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
             </CardContent>
           </Card>
         )}
-
         {/* Rincian pembayaran */}
         <Card className="shadow-none">
           <CardHeader>

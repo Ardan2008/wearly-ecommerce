@@ -425,7 +425,7 @@ export async function createOrderAction(
         });
       }
 
-      // Simpan snapshot pilihan pengiriman.
+      // Simpan snapshot pilihan pengiriman beserta riwayat awal.
       await tx.shipment.create({
         data: {
           orderId: order.id,
@@ -433,6 +433,12 @@ export async function createOrderAction(
           courierName: shippingOption.courierName,
           serviceName: shippingOption.serviceName,
           shippingCost,
+          events: {
+            create: {
+              status: "PENDING",
+              description: "Pesanan dibuat dan menunggu proses pengiriman.",
+            },
+          },
         },
       });
 

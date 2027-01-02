@@ -319,6 +319,13 @@ export async function startShipmentAction(
           "The shipment status has changed. Please refresh the page.",
         );
       }
+      await tx.shipmentEvent.create({
+        data: {
+          shipmentId: order.shipment.id,
+          status: "SHIPPED",
+          description: `Pesanan diserahkan kepada ${order.shipment.courierName}. Nomor resi: ${trackingNumber}.`,
+        },
+      });
       await tx.notification.create({
         data: {
           userId: order.userId,
@@ -404,6 +411,13 @@ export async function markShipmentInTransitAction(
           "The shipment status has changed. Please refresh the page.",
         );
       }
+      await tx.shipmentEvent.create({
+        data: {
+          shipmentId: order.shipment.id,
+          status: "IN_TRANSIT",
+          description: "Paket sedang dalam perjalanan menuju alamat tujuan.",
+        },
+      });
       await tx.notification.create({
         data: {
           userId: order.userId,
@@ -497,6 +511,13 @@ export async function markShipmentDeliveredAction(
           "The shipment status has changed. Please refresh the page.",
         );
       }
+      await tx.shipmentEvent.create({
+        data: {
+          shipmentId: order.shipment.id,
+          status: "DELIVERED",
+          description: "Paket telah diterima oleh customer.",
+        },
+      });
 
       const orderUpdate = await tx.order.updateMany({
         where: {
