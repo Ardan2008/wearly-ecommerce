@@ -290,8 +290,19 @@ export async function simulatePaymentAction(input: {
           confirmedAt: now,
         },
       });
-    });
 
+      // Beri tahu customer bahwa pembayaran berhasil.
+      await tx.notification.create({
+        data: {
+          userId,
+          title: "Pembayaran berhasil",
+          message: `Pembayaran pesanan ${order.orderNumber} berhasil. Pesanan sedang diproses.`,
+          type: "PAYMENT_PAID",
+          referenceType: "ORDER",
+          referenceId: order.id,
+        },
+      });
+    });
     revalidatePath(`/account/orders/${input.orderId}`);
     revalidatePath("/account/orders");
 

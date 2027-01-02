@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  Bell,
   Heart,
   MapPin,
   Package,
@@ -42,6 +43,12 @@ const accountMenus = [
     description: "Lihat status dan riwayat pesanan.",
     href: "/account/orders",
     icon: Package,
+  },
+  {
+    title: "Notifikasi",
+    description: "Lihat informasi terbaru mengenai pesanan dan akun.",
+    href: "/account/notifications",
+    icon: Bell,
   },
   {
     title: "Wishlist Saya",

@@ -3,6 +3,7 @@ import Image from "next/image";
 import { auth, signOut } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import {
+  Bell,
   ChevronDown,
   LogOut,
   Menu,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { NotificationBell } from "@/components/store/notification-bell";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -59,30 +61,75 @@ export async function StoreHeader({
 
   let cartCount = 0;
   let profileImage: string | null = null;
+  let unreadNotificationCount = 0;
+
+  let recentNotifications: {
+    id: string;
+    title: string;
+    message: string;
+    type: string;
+    referenceType: string | null;
+    referenceId: string | null;
+    readAt: string | null;
+    createdAt: string;
+  }[] = [];
 
   if (userId && /^[1-9]\d*$/.test(userId)) {
-    const [cart, customerProfile] = await Promise.all([
-      prisma.cart.findUnique({
-        where: {
-          userId: BigInt(userId),
-        },
-        select: {
-          items: {
-            select: {
-              quantity: true,
+    const customerId = BigInt(userId);
+    const isCustomer = session?.user?.role === "CUSTOMER";
+
+    const [cart, customerProfile, unreadCount, notifications] =
+      await Promise.all([
+        prisma.cart.findUnique({
+          where: {
+            userId: customerId,
+          },
+          select: {
+            items: {
+              select: {
+                quantity: true,
+              },
             },
           },
-        },
-      }),
-      prisma.customerProfile.findUnique({
-        where: {
-          userId: BigInt(userId),
-        },
-        select: {
-          profileImage: true,
-        },
-      }),
-    ]);
+        }),
+        prisma.customerProfile.findUnique({
+          where: {
+            userId: customerId,
+          },
+          select: {
+            profileImage: true,
+          },
+        }),
+        isCustomer
+          ? prisma.notification.count({
+              where: {
+                userId: customerId,
+                readAt: null,
+              },
+            })
+          : Promise.resolve(0),
+        isCustomer
+          ? prisma.notification.findMany({
+              where: {
+                userId: customerId,
+              },
+              orderBy: {
+                createdAt: "desc",
+              },
+              take: 5,
+              select: {
+                id: true,
+                title: true,
+                message: true,
+                type: true,
+                referenceType: true,
+                referenceId: true,
+                readAt: true,
+                createdAt: true,
+              },
+            })
+          : Promise.resolve([]),
+      ]);
 
     cartCount =
       cart?.items.reduce(
@@ -91,6 +138,18 @@ export async function StoreHeader({
       ) ?? 0;
 
     profileImage = customerProfile?.profileImage ?? null;
+    unreadNotificationCount = unreadCount;
+
+    recentNotifications = notifications.map((notification) => ({
+      id: notification.id.toString(),
+      title: notification.title,
+      message: notification.message,
+      type: notification.type,
+      referenceType: notification.referenceType,
+      referenceId: notification.referenceId?.toString() ?? null,
+      readAt: notification.readAt?.toISOString() ?? null,
+      createdAt: notification.createdAt.toISOString(),
+    }));
   }
 
   const firstName = name?.trim().split(/\s+/)[0] || "Customer";
@@ -149,6 +208,13 @@ export async function StoreHeader({
               </span>
             )}
           </Link>
+
+          {session?.user?.role === "CUSTOMER" && (
+            <NotificationBell
+              unreadCount={unreadNotificationCount}
+              notifications={recentNotifications}
+            />
+          )}
 
           {name ? (
             <DropdownMenu>
@@ -282,6 +348,25 @@ export async function StoreHeader({
                     {item.label}
                   </Button>
                 ))}
+
+                {session?.user?.role === "CUSTOMER" && (
+                  <Button
+                    nativeButton={false}
+                    render={<Link href="/account/notifications" />}
+                    variant="ghost"
+                    className="w-full justify-start"
+                  >
+                    <Bell className="size-4" />
+                    Notifikasi
+                    {unreadNotificationCount > 0 && (
+                      <span className="ml-auto rounded-full bg-foreground px-2 py-0.5 text-xs text-background">
+                        {unreadNotificationCount > 99
+                          ? "99+"
+                          : unreadNotificationCount}
+                      </span>
+                    )}
+                  </Button>
+                )}
 
                 <Button
                   nativeButton={false}

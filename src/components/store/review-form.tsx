@@ -82,6 +82,7 @@ export function ReviewForm({
   const [comment, setComment] = useState(initialComment);
   const [reviewId, setReviewId] = useState(initialReviewId);
   const [media, setMedia] = useState(initialMedia);
+  const isEditingReview = Boolean(initialReviewId);
   const [isPending, startTransition] = useTransition();
 
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -360,8 +361,22 @@ export function ReviewForm({
       onSubmit={handleSubmit}
       className="mt-4 space-y-4 rounded-xl border border-border/70 bg-muted/20 p-4"
     >
+      {isEditingReview && (
+        <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
+          <p className="text-sm font-semibold">
+            Kamu sudah mengulas produk ini
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Ini adalah ulasanmu sebelumnya. Kamu dapat memperbarui rating,
+            komentar, foto, atau video ulasan.
+          </p>
+        </div>
+      )}
+
       <div className="space-y-2">
-        <p className="text-sm font-semibold">Berikan Penilaian</p>
+        <p className="text-sm font-semibold">
+          {isEditingReview ? "Perbarui Penilaian" : "Berikan Penilaian"}
+        </p>
 
         <div
           className="flex items-center gap-1"
@@ -529,7 +544,7 @@ export function ReviewForm({
             Memproses...
           </>
         ) : (
-          "Simpan Ulasan"
+          isEditingReview ? "Perbarui Ulasan" : "Kirim Ulasan"
         )}
       </Button>
     </form>

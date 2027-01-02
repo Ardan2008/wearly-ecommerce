@@ -453,6 +453,18 @@ export async function createOrderAction(
         },
       });
 
+      // Beri tahu customer bahwa pesanan berhasil dibuat.
+      await tx.notification.create({
+        data: {
+          userId,
+          title: "Pesanan berhasil dibuat",
+          message: `Pesanan ${order.orderNumber} berhasil dibuat. Silakan selesaikan pembayaran sebelum batas waktu.`,
+          type: "ORDER_CREATED",
+          referenceType: "ORDER",
+          referenceId: order.id,
+        },
+      });
+
       return {
         orderId: order.id.toString(),
         orderNumber: order.orderNumber,

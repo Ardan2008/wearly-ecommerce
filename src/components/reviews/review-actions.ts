@@ -41,9 +41,11 @@ export async function setReviewStatusAction(
     const review = await prisma.review.findUnique({
       where: { id: reviewId },
       select: {
+        userId: true,
         status: true,
         product: {
           select: {
+            name: true,
             slug: true,
           },
         },
@@ -70,17 +72,42 @@ export async function setReviewStatusAction(
       };
     }
 
-    const result = await prisma.review.updateMany({
-      where: {
-        id: reviewId,
-        status: review.status,
-      },
-      data: {
-        status: targetStatus,
-      },
+    const updated = await prisma.$transaction(async (tx) => {
+      const result = await tx.review.updateMany({
+        where: {
+          id: reviewId,
+          status: review.status,
+        },
+        data: {
+          status: targetStatus,
+        },
+      });
+
+      if (result.count !== 1) {
+        return false;
+      }
+
+      const published = targetStatus === "PUBLISHED";
+
+      await tx.notification.create({
+        data: {
+          userId: review.userId,
+          title: published
+            ? "Ulasan diterbitkan"
+            : "Ulasan disembunyikan",
+          message: published
+            ? `Ulasanmu untuk produk ${review.product.name} telah diterbitkan dan dapat dilihat pelanggan lain.`
+            : `Ulasanmu untuk produk ${review.product.name} disembunyikan oleh tim moderasi.`,
+          type: published ? "REVIEW_PUBLISHED" : "REVIEW_HIDDEN",
+          referenceType: "REVIEW",
+          referenceId: reviewId,
+        },
+      });
+
+      return true;
     });
 
-    if (result.count === 0) {
+    if (!updated) {
       return {
         success: false,
         error: "Status ulasan telah berubah. Silakan muat ulang halaman.",

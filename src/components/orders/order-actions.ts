@@ -319,6 +319,16 @@ export async function startShipmentAction(
           "The shipment status has changed. Please refresh the page.",
         );
       }
+      await tx.notification.create({
+        data: {
+          userId: order.userId,
+          title: "Pesanan dikirim",
+          message: `Pesanan ${order.orderNumber} telah diserahkan kepada kurir. Nomor resi: ${trackingNumber}.`,
+          type: "ORDER_SHIPPED",
+          referenceType: "ORDER",
+          referenceId: order.id,
+        },
+      });
     });
 
     revalidateOrderPaths(orderIdInput);
@@ -394,6 +404,16 @@ export async function markShipmentInTransitAction(
           "The shipment status has changed. Please refresh the page.",
         );
       }
+      await tx.notification.create({
+        data: {
+          userId: order.userId,
+          title: "Pesanan dalam perjalanan",
+          message: `Pesanan ${order.orderNumber} sedang dalam perjalanan menuju alamatmu.`,
+          type: "ORDER_IN_TRANSIT",
+          referenceType: "ORDER",
+          referenceId: order.id,
+        },
+      });
     });
 
     revalidateOrderPaths(orderIdInput);
@@ -493,6 +513,16 @@ export async function markShipmentDeliveredAction(
           "The order status has changed. Please refresh the page.",
         );
       }
+      await tx.notification.create({
+        data: {
+          userId: order.userId,
+          title: "Pesanan diterima",
+          message: `Pesanan ${order.orderNumber} telah ditandai selesai.`,
+          type: "ORDER_DELIVERED",
+          referenceType: "ORDER",
+          referenceId: order.id,
+        },
+      });
     });
 
     revalidateOrderPaths(orderIdInput);
