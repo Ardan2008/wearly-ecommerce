@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import type { ElementType } from "react";
 import Link from "next/link";
@@ -67,6 +67,7 @@ const adminMenus: MenuItem[] = [
   { label: "Shipments", href: "/admin/shipments", icon: Truck },
   { label: "Vouchers & Promotions", href: "/admin/promotions", icon: Ticket },
   { label: "Reviews", href: "/admin/reviews", icon: Star },
+  { label: "Reports", href: "/admin/reports", icon: ChartNoAxesCombined },
 ];
 
 export function DashboardSidebar({ role }: { role: DashboardRole }) {
