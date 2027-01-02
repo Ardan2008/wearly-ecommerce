@@ -33,38 +33,38 @@ import {
 
 const accountMenus = [
   {
-    title: "Profil Saya",
-    description: "Lihat dan kelola informasi pribadi akun.",
+    title: "My Profile",
+    description: "View and manage your personal account information.",
     href: "/account/profile",
     icon: UserRound,
   },
   {
-    title: "Pesanan Saya",
-    description: "Lihat status dan riwayat pesanan.",
+    title: "My Orders",
+    description: "View your order status and history.",
     href: "/account/orders",
     icon: Package,
   },
   {
-    title: "Notifikasi",
-    description: "Lihat informasi terbaru mengenai pesanan dan akun.",
+    title: "Notifications",
+    description: "View the latest updates about your orders and account.",
     href: "/account/notifications",
     icon: Bell,
   },
   {
-    title: "Wishlist Saya",
-    description: "Lihat produk yang kamu simpan untuk nanti.",
+    title: "My Wishlist",
+    description: "View products you have saved for later.",
     href: "/account/wishlist",
     icon: Heart,
   },
   {
-    title: "Alamat Pengiriman",
-    description: "Kelola alamat untuk pengiriman pesanan.",
+    title: "Shipping Addresses",
+    description: "Manage your order shipping addresses.",
     href: "/account/addresses",
     icon: MapPin,
   },
   {
-    title: "Keamanan Akun",
-    description: "Kelola password untuk menjaga keamanan akun.",
+    title: "Account Security",
+    description: "Manage your password to keep your account secure.",
     href: "/account/security",
     icon: ShieldCheck,
   },
@@ -102,7 +102,7 @@ export default async function AccountPage() {
     return null;
   }
 
-  const formattedDate = new Intl.DateTimeFormat("id-ID", {
+  const formattedDate = new Intl.DateTimeFormat("en-US", {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -119,12 +119,12 @@ export default async function AccountPage() {
             </p>
 
             <h1 className="mt-2 text-3xl font-bold tracking-tight">
-              Akun Saya
+              My Account
             </h1>
 
             <p className="mt-2 text-sm text-muted-foreground">
-              Selamat datang kembali, {user.name}. Kelola akun dan
-              aktivitas belanjamu di WEARLY.
+              Welcome back, {user.name}. Manage your account and
+              shopping activity at WEARLY.
             </p>
           </div>
 
@@ -141,7 +141,7 @@ export default async function AccountPage() {
             <Avatar className="size-14 shrink-0">
               <AvatarImage
                 src={user.customerProfile?.profileImage ?? undefined}
-                alt={`Foto profil ${user.name}`}
+                alt={`Profile photo ${user.name}`}
               />
               <AvatarFallback className="text-lg font-semibold">
                 {user.name.trim().charAt(0).toUpperCase() || "U"}
@@ -175,7 +175,7 @@ export default async function AccountPage() {
             variant="outline"
             className="w-full shrink-0 sm:w-auto"
           >
-            Kelola Profil
+            Manage Profile
             <ArrowRight className="size-4" />
           </Button>
         </CardContent>
@@ -191,7 +191,7 @@ export default async function AccountPage() {
 
             <div>
               <p className="text-sm text-muted-foreground">
-                Total Pesanan
+                Total Orders
               </p>
               <p className="text-2xl font-bold tabular-nums">
                 {user._count.orders}
@@ -208,7 +208,7 @@ export default async function AccountPage() {
 
             <div>
               <p className="text-sm text-muted-foreground">
-                Alamat Tersimpan
+                Saved Addresses
               </p>
               <p className="text-2xl font-bold tabular-nums">
                 {user._count.addresses}
@@ -221,9 +221,9 @@ export default async function AccountPage() {
       {/* Account Navigation */}
       <section>
         <div className="mb-5">
-          <h2 className="text-lg font-semibold">Pengaturan Akun</h2>
+          <h2 className="text-lg font-semibold">Account Settings</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Akses informasi dan pengelolaan akun WEARLY.
+            Access your WEARLY account information and settings.
           </p>
         </div>
 
@@ -266,7 +266,7 @@ export default async function AccountPage() {
       <div className="mt-10 flex flex-col gap-2 border-t pt-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <span className="flex items-center gap-2">
           <CalendarDays className="size-3.5" />
-          Bergabung sejak {formattedDate}
+          Member since {formattedDate}
         </span>
 
         <span>WEARLY Customer Account</span>

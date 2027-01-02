@@ -53,7 +53,7 @@ export function DashboardShell({ role, name, children }: Props) {
             >
               <Button type="submit" variant="outline" size="sm">
                 <LogOut className="size-4" />
-                <span className="hidden sm:inline">Keluar</span>
+                <span className="hidden sm:inline">Log Out</span>
               </Button>
             </form>
           </div>

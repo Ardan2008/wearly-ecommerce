@@ -40,10 +40,10 @@ type StoreHeaderProps = {
 };
 
 const navigation = [
-  { label: "Beranda", href: "/" },
-  { label: "Produk", href: "/products" },
+  { label: "Home", href: "/" },
+  { label: "Products", href: "/products" },
   { label: "Vouchers", href: "/vouchers" },
-  { label: "Akun Saya", href: "/account" },
+  { label: "My Account", href: "/account" },
 ];
 
 async function handleSignOut() {
@@ -162,7 +162,7 @@ export async function StoreHeader({
         <Link
           href="/"
           className="flex shrink-0 items-center gap-2.5"
-          aria-label="WEARLY Beranda"
+          aria-label="WEARLY Home"
         >
           <Image
             src="/favicon.ico"
@@ -179,7 +179,7 @@ export async function StoreHeader({
 
         {/* Desktop Navigation */}
         <nav
-          aria-label="Navigasi utama"
+          aria-label="Main navigation"
           className="hidden items-center gap-8 md:flex"
         >
           {navigation.map((item) => (
@@ -197,7 +197,7 @@ export async function StoreHeader({
         <div className="hidden items-center gap-3 md:flex">
           <Link
             href="/cart"
-            aria-label={`Keranjang belanja, ${cartCount} item`}
+            aria-label={`Shopping cart, ${cartCount} items`}
             className="relative flex items-center justify-center rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <ShoppingCart className="size-5" />
@@ -220,12 +220,12 @@ export async function StoreHeader({
             <DropdownMenu>
               <DropdownMenuTrigger
                 className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label="Menu akun"
+                aria-label="Account menu"
               >
                 <Avatar className="size-9">
                   <AvatarImage
                     src={profileImage ?? undefined}
-                    alt={`Foto profil ${name}`}
+                    alt={`Profile photo ${name}`}
                   />
                   <AvatarFallback className="text-sm font-semibold">
                     {initials}
@@ -246,7 +246,7 @@ export async function StoreHeader({
                       {name}
                     </span>
                     <span className="text-xs font-normal text-muted-foreground">
-                      Akun Customer WEARLY
+                      WEARLY Customer Account
                     </span>
                   </DropdownMenuLabel>
                 </DropdownMenuGroup>
@@ -257,21 +257,21 @@ export async function StoreHeader({
                   render={<Link href="/account/profile" />}
                 >
                   <UserRound />
-                  Profil Saya
+                  My Profile
                 </DropdownMenuItem>
 
                 <DropdownMenuItem
                   render={<Link href="/account/security" />}
                 >
                   <ShieldCheck />
-                  Keamanan Akun
+                  Account Security
                 </DropdownMenuItem>
 
                 <DropdownMenuItem
                   render={<Link href="/account/orders" />}
                 >
                   <Package />
-                  Pesanan Saya
+                  My Orders
                 </DropdownMenuItem>
 
                 <DropdownMenuSeparator />
@@ -284,7 +284,7 @@ export async function StoreHeader({
                     className="w-full"
                   >
                     <LogOut />
-                    Keluar
+                    Log Out
                   </DropdownMenuItem>
                 </form>
               </DropdownMenuContent>
@@ -295,7 +295,7 @@ export async function StoreHeader({
               render={<Link href="/login" />}
               size="sm"
             >
-              Masuk
+              Sign In
             </Button>
           )}
         </div>
@@ -308,7 +308,7 @@ export async function StoreHeader({
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="Buka menu navigasi"
+                  aria-label="Open navigation menu"
                 />
               }
             >
@@ -329,12 +329,12 @@ export async function StoreHeader({
                 </SheetTitle>
 
                 <SheetDescription className="text-left">
-                  Navigasi toko WEARLY
+                  WEARLY Store Navigation
                 </SheetDescription>
               </SheetHeader>
 
               <nav
-                aria-label="Navigasi mobile"
+                aria-label="Mobile navigation"
                 className="flex flex-col gap-1 px-4"
               >
                 {navigation.map((item) => (
@@ -357,7 +357,7 @@ export async function StoreHeader({
                     className="w-full justify-start"
                   >
                     <Bell className="size-4" />
-                    Notifikasi
+                    Notifications
                     {unreadNotificationCount > 0 && (
                       <span className="ml-auto rounded-full bg-foreground px-2 py-0.5 text-xs text-background">
                         {unreadNotificationCount > 99
@@ -375,7 +375,7 @@ export async function StoreHeader({
                   className="w-full justify-start"
                 >
                   <ShoppingCart className="size-4" />
-                  Keranjang
+                  Shopping Cart
                   {cartCount > 0 && (
                     <span className="ml-auto rounded-full bg-foreground px-2 py-0.5 text-xs text-background">
                       {cartCount > 99 ? "99+" : cartCount}
@@ -391,7 +391,7 @@ export async function StoreHeader({
                       <Avatar className="size-10">
                         <AvatarImage
                           src={profileImage ?? undefined}
-                          alt={`Foto profil ${name}`}
+                          alt={`Profile photo ${name}`}
                         />
                         <AvatarFallback className="font-semibold">
                           {initials}
@@ -403,7 +403,7 @@ export async function StoreHeader({
                           {name}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          Akun Customer
+                          Customer Account
                         </p>
                       </div>
                     </div>
@@ -415,7 +415,7 @@ export async function StoreHeader({
                       className="w-full justify-start"
                     >
                       <UserRound className="size-4" />
-                      Profil Saya
+                      My Profile
                     </Button>
 
                     <Button
@@ -425,7 +425,7 @@ export async function StoreHeader({
                       className="w-full justify-start"
                     >
                       <ShieldCheck className="size-4" />
-                      Keamanan Akun
+                      Account Security
                     </Button>
 
                     <Button
@@ -435,7 +435,7 @@ export async function StoreHeader({
                       className="w-full justify-start"
                     >
                       <Package className="size-4" />
-                      Pesanan Saya
+                      My Orders
                     </Button>
 
                     <form action={handleSignOut}>
@@ -445,7 +445,7 @@ export async function StoreHeader({
                         className="w-full justify-start text-destructive hover:text-destructive"
                       >
                         <LogOut className="size-4" />
-                        Keluar
+                        Log Out
                       </Button>
                     </form>
                   </>
@@ -455,7 +455,7 @@ export async function StoreHeader({
                     render={<Link href="/login" />}
                     className="w-full"
                   >
-                    Masuk
+                    Sign In
                   </Button>
                 )}
               </nav>

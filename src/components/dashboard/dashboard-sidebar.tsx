@@ -43,31 +43,30 @@ type MenuItem = {
 
 const ownerMenus: MenuItem[] = [
   { label: "Dashboard", href: "/owner/dashboard", icon: LayoutDashboard },
-  { label: "Admin", href: "/owner/admins", icon: Users },
-  { label: "Produk", href: "/owner/products", icon: Package },
-  { label: "Kategori", href: "/owner/categories", icon: Tags },
-  { label: "Pesanan", href: "/owner/orders", icon: ShoppingBag },
-  { label: "Pembayaran", href: "/owner/payments", icon: CreditCard },
-  { label: "Pelanggan", href: "/owner/customers", icon: Users },
-  { label: "Stok", href: "/owner/inventory", icon: Boxes },
-  { label: "Pengiriman", href: "/owner/shipments", icon: Truck },
-  { label: "Voucher & Promosi", href: "/owner/promotions", icon: Ticket },
-  { label: "Ulasan", href: "/owner/reviews", icon: Star },
-  { label: "Laporan", href: "/owner/reports", icon: ChartNoAxesCombined },
-  { label: "Pengaturan", href: "/owner/settings", icon: Settings },
+  { label: "Admins", href: "/owner/admins", icon: Users },
+  { label: "Products", href: "/owner/products", icon: Package },
+  { label: "Categories", href: "/owner/categories", icon: Tags },
+  { label: "Orders", href: "/owner/orders", icon: ShoppingBag },
+  { label: "Payments", href: "/owner/payments", icon: CreditCard },
+  { label: "Customers", href: "/owner/customers", icon: Users },
+  { label: "Inventory", href: "/owner/inventory", icon: Boxes },
+  { label: "Shipments", href: "/owner/shipments", icon: Truck },
+  { label: "Vouchers & Promotions", href: "/owner/promotions", icon: Ticket },
+  { label: "Reviews", href: "/owner/reviews", icon: Star },
+  { label: "Reports", href: "/owner/reports", icon: ChartNoAxesCombined },
+  { label: "Settings", href: "/owner/settings", icon: Settings },
 ];
 
 const adminMenus: MenuItem[] = [
   { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
-  { label: "Produk", href: "/admin/products", icon: Package },
-  { label: "Kategori", href: "/admin/categories", icon: Tags },
-  { label: "Pesanan", href: "/admin/orders", icon: ShoppingBag },
-  { label: "Pembayaran", href: "/admin/payments", icon: CreditCard },
-  { label: "Pelanggan", href: "/admin/customers", icon: Users },
-  { label: "Stok", href: "/admin/inventory", icon: Boxes },
-  { label: "Pengiriman", href: "/admin/shipments", icon: Truck },
-  { label: "Voucher & Promosi", href: "/admin/promotions", icon: Ticket },
-  { label: "Ulasan", href: "/admin/reviews", icon: Star },
+  { label: "Products", href: "/admin/products", icon: Package },
+  { label: "Categories", href: "/admin/categories", icon: Tags },
+  { label: "Orders", href: "/admin/orders", icon: ShoppingBag },
+  { label: "Payments", href: "/admin/payments", icon: CreditCard },
+  { label: "Inventory", href: "/admin/inventory", icon: Boxes },
+  { label: "Shipments", href: "/admin/shipments", icon: Truck },
+  { label: "Vouchers & Promotions", href: "/admin/promotions", icon: Ticket },
+  { label: "Reviews", href: "/admin/reviews", icon: Star },
 ];
 
 export function DashboardSidebar({ role }: { role: DashboardRole }) {
@@ -101,7 +100,7 @@ export function DashboardSidebar({ role }: { role: DashboardRole }) {
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Menu Utama</SidebarGroupLabel>
+          <SidebarGroupLabel>Main Menu</SidebarGroupLabel>
 
           <SidebarGroupContent>
             <SidebarMenu>
